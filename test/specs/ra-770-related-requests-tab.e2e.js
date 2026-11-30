@@ -8,7 +8,7 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
  * RA-770. The Related change requests tab of an add-ORS case: its label
  * carries the number of requests in the submission on every tab; it shows the
  * accreditation (Accreditation number, Status, start date and year), then
- * "Related requests (n)": every request submitted with this one, ten to a
+ * "Related change applications (n)": every request submitted with this one, ten to a
  * page, this request first, each reference linking to its own case above the
  * site name.
  *
@@ -58,13 +58,13 @@ describe('RA-770 Related change requests tab', () => {
     })
 
     it('labels the tab with the count on the other tabs too', async () => {
-      expect(await tabText()).toBe('Related applications (3)')
+      expect(await tabText()).toBe('Related change applications (3)')
     })
 
     it('AC1: is active, under the add-ORS header', async () => {
       await workItemDetail.gotoRelatedRequests()
       expect(await workItemDetail.isActiveTab('relatedRequests')).toBe(true)
-      expect(await tabText()).toBe('Related applications (3)')
+      expect(await tabText()).toBe('Related change applications (3)')
       await expect(workItemDetail.caseHeaderFieldByKey('title')).toHaveText(
         `${submission.sites[1].siteName} (${submission.sites[1].orsId})`
       )
@@ -83,7 +83,7 @@ describe('RA-770 Related change requests tab', () => {
 
     it('AC1: lists this request first, then the rest in reference order, each linked', async () => {
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
-        'Related requests (3)'
+        'Related change applications (3)'
       )
       expect(await workItemDetail.relatedRequestsRows()).toEqual([
         expectedRow(submission, 1),
@@ -122,9 +122,9 @@ describe('RA-770 Related change requests tab', () => {
     })
 
     it('AC2: shows ten on page 1, this request first', async () => {
-      expect(await tabText()).toBe('Related applications (12)')
+      expect(await tabText()).toBe('Related change applications (12)')
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
-        'Related requests (12)'
+        'Related change applications (12)'
       )
       const references = (await workItemDetail.relatedRequestsRows()).map(
         ({ reference }) => reference
@@ -180,9 +180,9 @@ describe('RA-770 Related change requests tab', () => {
     })
 
     it('AC4: lists only this request, with no pagination', async () => {
-      expect(await tabText()).toBe('Related applications (1)')
+      expect(await tabText()).toBe('Related change applications (1)')
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
-        'Related requests (1)'
+        'Related change applications (1)'
       )
       expect(await workItemDetail.relatedRequestsRows()).toEqual([
         expectedRow(submission, 0)

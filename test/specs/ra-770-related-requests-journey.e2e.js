@@ -99,10 +99,10 @@ describeIfMonorepoMongo(
       await detail.gotoRelatedRequests()
 
       expect(await detail.tab('relatedRequests').getText()).toBe(
-        'Related applications (2)'
+        'Related change applications (2)'
       )
       await expect(detail.relatedRequestsHeading()).toHaveText(
-        'Related requests (2)'
+        'Related change applications (2)'
       )
       expect(await visibleRows()).toEqual([rowFor(rotterdam), rowFor(delhi)])
     })

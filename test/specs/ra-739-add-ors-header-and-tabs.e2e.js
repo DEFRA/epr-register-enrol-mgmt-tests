@@ -107,10 +107,10 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
       'Accreditation Summary'
     ],
     [
-      'Related change requests',
+      'Related change applications',
       'relatedRequests',
       () => workItemDetail.relatedRequestsHeading(),
-      'Related requests (2)'
+      'Related change applications (2)'
     ]
   ]) {
     describe(name, () => {

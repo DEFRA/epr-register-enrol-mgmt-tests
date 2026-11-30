@@ -704,7 +704,7 @@ class WorkItemDetailPage extends Page {
     return result
   }
 
-  /** RA-770. The table's heading ("Related requests (n)"). */
+  /** RA-770. The table's heading ("Related change applications (n)"). */
   relatedRequestsHeading() {
     return $('[data-testid="related-requests-heading"]')
   }
