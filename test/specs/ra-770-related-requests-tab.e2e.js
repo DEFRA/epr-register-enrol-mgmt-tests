@@ -58,13 +58,13 @@ describe('RA-770 Related change requests tab', () => {
     })
 
     it('labels the tab with the count on the other tabs too', async () => {
-      expect(await tabText()).toBe('Related change requests (3)')
+      expect(await tabText()).toBe('Related applications (3)')
     })
 
     it('AC1: is active, under the add-ORS header', async () => {
       await workItemDetail.gotoRelatedRequests()
       expect(await workItemDetail.isActiveTab('relatedRequests')).toBe(true)
-      expect(await tabText()).toBe('Related change requests (3)')
+      expect(await tabText()).toBe('Related applications (3)')
       await expect(workItemDetail.caseHeaderFieldByKey('title')).toHaveText(
         `${submission.sites[1].siteName} (${submission.sites[1].orsId})`
       )
@@ -122,7 +122,7 @@ describe('RA-770 Related change requests tab', () => {
     })
 
     it('AC2: shows ten on page 1, this request first', async () => {
-      expect(await tabText()).toBe('Related change requests (12)')
+      expect(await tabText()).toBe('Related applications (12)')
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
         'Related requests (12)'
       )
@@ -180,7 +180,7 @@ describe('RA-770 Related change requests tab', () => {
     })
 
     it('AC4: lists only this request, with no pagination', async () => {
-      expect(await tabText()).toBe('Related change requests (1)')
+      expect(await tabText()).toBe('Related applications (1)')
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
         'Related requests (1)'
       )

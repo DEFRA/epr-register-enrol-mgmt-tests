@@ -99,7 +99,7 @@ describeIfMonorepoMongo(
       await detail.gotoRelatedRequests()
 
       expect(await detail.tab('relatedRequests').getText()).toBe(
-        'Related change requests (2)'
+        'Related applications (2)'
       )
       await expect(detail.relatedRequestsHeading()).toHaveText(
         'Related requests (2)'
