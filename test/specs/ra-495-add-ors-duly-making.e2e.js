@@ -91,7 +91,7 @@ describe('RA-495 add-ORS duly making', () => {
             return {
               reference: workItem.applicationReference,
               site: `${site.siteName} (${site.orsId})`,
-              type: 'Accreditation: add registered ORS',
+              type: 'Add registered ORS to accreditation',
               charge: '£328.00',
               status: 'Not started'
             }

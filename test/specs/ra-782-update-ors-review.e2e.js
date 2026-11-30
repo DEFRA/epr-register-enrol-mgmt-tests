@@ -41,7 +41,7 @@ const TAB_KEYS = [
  * support/update-overseas-site-api.js).
  *
  *   list      all three cards share one SUB reference, "(3 requests)"; an
- *             update's card reads "Update ORS Accreditation"
+ *             update's card reads "Update approved ORS"
  *   header    the site name and ORS id as the title, the application
  *             reference as the caption, the location, and no charge or
  *             payment date: an update is never paid for
@@ -117,7 +117,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       }
     })
 
-    it('shows an update as "Update ORS Accreditation", with its site', async () => {
+    it('shows an update as "Update approved ORS", with its site', async () => {
       const { site, workItem } = approval
       await expect(workItems.workItemLink(workItem.id)).toHaveText(
         workItem.applicationReference
@@ -126,11 +126,11 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
         workItems.tileField(workItem.id, 'application-site')
       ).toHaveText(`${site.siteName} (${site.orsId})`)
       await expect(workItems.tileField(workItem.id, 'request-type')).toHaveText(
-        'Request type: Update ORS Accreditation'
+        'Request type: Update approved ORS'
       )
       await expect(
         workItems.tileField(request.add.workItem.id, 'request-type')
-      ).toHaveText('Request type: Accreditation: add registered ORS')
+      ).toHaveText('Request type: Add registered ORS to accreditation')
     })
   })
 
@@ -162,7 +162,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
         NO_PAYMENT
       )
       expect(await detail.caseHeaderMeta()).toEqual([
-        'Application type: Update ORS Accreditation',
+        'Application type: Update approved ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
@@ -198,7 +198,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       expect(row).toEqual(
         expect.objectContaining({
           site: `${approval.site.siteName} (${approval.site.orsId})`,
-          type: 'Update ORS Accreditation',
+          type: 'Update approved ORS',
           status: 'Not started'
         })
       )

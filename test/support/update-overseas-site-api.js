@@ -94,6 +94,8 @@ function buildUpdateSite({ token, organisationName, number }) {
     typeId: UPDATE_ORS_TYPE_ID,
     siteId: `e2e-site-${token}-u${number}`,
     orsId: String(number).padStart(3, '0'),
+    // RA-681: an accredited ORS, so selected, as the operator backend sends it.
+    selected: true,
     ...details,
     siteAddress: `${number} Harbour Estate, Gdansk, Poland`,
     country: 'Poland',

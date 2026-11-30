@@ -207,8 +207,8 @@ export async function submitAddOverseasSiteRequest({
  *
  * Each site carries the ORS's `selected` flag (task 005): true (the default)
  * for an approved ORS, false for a registration-only one. Case Management
- * labels the request "Accreditation: ORS update" or "Registration: ORS
- * update" from it.
+ * labels the request "Update approved ORS" or "Update registered ORS" from
+ * it.
  */
 export async function submitUpdateOverseasSiteRequest({
   organisationNamePrefix,

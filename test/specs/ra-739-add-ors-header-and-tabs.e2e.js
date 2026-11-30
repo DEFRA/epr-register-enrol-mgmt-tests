@@ -80,7 +80,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
 
     it('shows the ten meta items, in the order re-accreditation shares, with the site charge', async () => {
       expect(await workItemDetail.caseHeaderMeta()).toEqual([
-        'Application type: Accreditation: add registered ORS',
+        'Application type: Add registered ORS to accreditation',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
@@ -149,7 +149,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
     it('keeps the add-ORS header', async () => {
       await expectAddOrsHeader(submission)
       await expect(headerField('request-type')).toHaveText(
-        'Accreditation: add registered ORS'
+        'Add registered ORS to accreditation'
       )
       await expect(headerField('charge')).toHaveText('£328.00')
     })
