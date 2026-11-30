@@ -41,8 +41,7 @@ const TAB_KEYS = [
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
  *   assign    AC3: assign, reassign, unassign; each is in Application history
- *   duly make AC4: a payment date to enter, "-" for the charge, and every
- *             withdrawal in the request listed
+ *   duly make AC4: a payment date to enter and "-" for the charge
  *   approve   AC5: the caseworker enters the effective date, which may be
  *             in the future
  *   refuse    AC7: refuse the other withdrawal
@@ -204,7 +203,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
   })
 
   describe('AC4: duly making', () => {
-    it('asks for a payment date, shows "-" for the charge and lists both withdrawals', async () => {
+    it('asks for a payment date, shows "-" for the charge', async () => {
       await workItems.openWorkItem(approval.workItem.id)
       await detail.clickDulyMake()
       await dulyMaking.assertOnPage()
