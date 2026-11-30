@@ -1700,6 +1700,31 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
+   * RA-813. An ORS withdrawal's detail page and Application summary: the ORS
+   * read-only, its interim sites and the notice that approval removes them.
+   */
+  deaccreditOverseasSiteDetail() {
+    return $('[data-testid="deaccredit-overseas-site-detail"]')
+  }
+
+  withdrawOrsIntro() {
+    return $('[data-testid="withdraw-ors-intro"]')
+  }
+
+  withdrawOrsDetailValue(key) {
+    return $(`[data-testid="app-detail-value-${key}"]`)
+  }
+
+  withdrawOrsInterimSitesNotice() {
+    return $('[data-testid="interim-sites-notice"]')
+  }
+
+  async withdrawOrsInterimSiteNames() {
+    const names = await $$('[data-testid="interim-site-name"]')
+    return Promise.all(names.map((name) => name.getText()))
+  }
+
+  /**
    * RA-782. An ORS update's detail page, and its Application summary: each
    * detail's Current version against its Requested change. A row's key is
    * add-ORS's summary key (site-name, location, contact-name, ...).
