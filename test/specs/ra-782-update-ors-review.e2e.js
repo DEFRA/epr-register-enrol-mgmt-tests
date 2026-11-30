@@ -51,7 +51,8 @@ const TAB_KEYS = [
  *             only the changed ones marked; the interim sites changed,
  *             removed and added; the BES file the update adds, marked new
  *   assign    assign it to yourself, then someone else, then unassign it
- *   duly make no payment date to enter; then change the due date
+ *   duly make no payment date to enter; then change the due date, which
+ *             assigns the caller and starts assessment (RA-595)
  *   decide    approve one update with no valid from date to enter, refuse
  *             the other (the determination date it is valid from goes only
  *             on the confirm contact push: see the operator-journey spec)
@@ -278,9 +279,8 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
     })
   })
 
-  // RA-782 AC3. startAssessment below self-assigns, which management-fe
-  // offers only while someone else, or nobody, holds the item: so this ends
-  // unassigned.
+  // RA-782 AC3. The deadline change below assigns the caller only while
+  // nobody holds the item: so this ends unassigned.
   describe('assignment', () => {
     before(async () => {
       await workItems.openWorkItem(approval.workItem.id)
@@ -345,6 +345,9 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
         date: farFutureDeadline()
       })
       expect(await detail.waitForDueOnToChangeFrom(previous)).not.toBe(previous)
+      // RA-595: a deadline change from Duly made assigns the caller and
+      // starts assessment, so approval below has nothing left to start.
+      await detail.assertStateId('assessment-in-progress')
     })
 
     it('records duly making and the due date change in Application history', async () => {
@@ -362,10 +365,6 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
   })
 
   describe('approval', () => {
-    before(async () => {
-      await startAssessment(approval.workItem.id)
-    })
-
     it('has no valid from date to enter', async () => {
       await workItems.openWorkItem(approval.workItem.id)
       await detail.clickLogDecision()
