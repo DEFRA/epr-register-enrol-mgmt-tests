@@ -49,7 +49,12 @@ import { UPDATE_ORS_TYPE_ID } from './update-overseas-site-api.js'
 
 export const IN_YEAR_UPDATE_ORGANISATION_ID = '50025'
 
-const ORS_CHANGE_TYPE_IDS = ['add-overseas-site', UPDATE_ORS_TYPE_ID]
+// RA-676: a withdrawal (deaccredit-overseas-site) is an ORS change too.
+const ORS_CHANGE_TYPE_IDS = [
+  'add-overseas-site',
+  UPDATE_ORS_TYPE_ID,
+  'deaccredit-overseas-site'
+]
 
 /** As the dev seed leaves an accredited 50025 ORS on the accreditation. */
 const interimSite = (siteId, siteNumber, siteName) => ({
@@ -241,7 +246,9 @@ function seededSites(application, seeded) {
   })
 }
 
-const GRANTED = 'ChangeRequestGranted'
+// The versions a grant writes: an add or an update (ChangeRequestGranted) and,
+// RA-676, a withdrawal (ChangeRequestDeaccredited).
+const GRANTED_REASONS = ['ChangeRequestGranted', 'ChangeRequestDeaccredited']
 const CURRENT_VALID_TO = new Date('9999-12-31T23:59:59.999Z')
 
 /**
@@ -260,7 +267,7 @@ async function rollBackGrants(versions, filter, label, mismatches) {
   }
   let deleted = 0
   const [firstGrant] = await versions
-    .find({ ...filter, 'lastChange.reason': GRANTED })
+    .find({ ...filter, 'lastChange.reason': { $in: GRANTED_REASONS } })
     .sort({ version: 1 })
     .limit(1)
     .toArray()
@@ -269,7 +276,7 @@ async function rollBackGrants(versions, filter, label, mismatches) {
       .find({
         ...filter,
         version: { $gt: firstGrant.version },
-        'lastChange.reason': { $ne: GRANTED }
+        'lastChange.reason': { $nin: GRANTED_REASONS }
       })
       .toArray()
     for (const version of onTop) {
@@ -300,7 +307,7 @@ async function rollBackGrants(versions, filter, label, mismatches) {
   const current = await versions.find({ ...filter, isCurrent: true }).toArray()
   if (current.length !== 1) {
     mismatches.push(`${label} has ${current.length} current versions`)
-  } else if (current[0].lastChange?.reason === GRANTED) {
+  } else if (GRANTED_REASONS.includes(current[0].lastChange?.reason)) {
     mismatches.push(
       `${label} version ${current[0].version}, now current, is a grant`
     )
