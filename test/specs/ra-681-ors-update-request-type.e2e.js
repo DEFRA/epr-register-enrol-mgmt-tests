@@ -10,9 +10,9 @@ import { getRelatedWorkItemsViaApi } from '../support/work-item-api.js'
  * RA-681. An ORS update request (`update-overseas-site`, RA-682) names its
  * request type from its site's `selected` flag, which the operator backend
  * sends: "Accreditation: ORS update" for an approved ORS, "Registration: ORS
- * update" for a registration-only one. The card shows the site line in place
- * of the registration number, and the detail page loads with the update's
- * header (the full update view is a later ticket).
+ * update" for a registration-only one. The card, the case
+ * header and the Related change applications row all show it. RA-782's specs
+ * cover the rest of the update's case.
  *
  * Two single-site update requests share an organisation name token, so an
  * organisation search lists exactly these two.
@@ -63,10 +63,8 @@ describe('RA-681 ORS update request type', () => {
         expect(await workItems.tileHasRegistrationNumber(id)).toBe(false)
       })
 
-      // The Related change requests rows label a request from management-be's
-      // related item, which carries the site's `selected` flag for this. An
-      // update case has no Related change requests tab yet, so this reads the
-      // related items the tab would show.
+      // The Related change applications rows label a request from
+      // management-be's related item, which carries the flag for this.
       it("is related with its site's selected flag, for its related row's label", async () => {
         const { id } = requests[scope]
 
@@ -94,9 +92,20 @@ describe('RA-681 ORS update request type', () => {
         await expect(workItemDetail.caseHeaderFieldByKey('title')).toHaveText(
           `${site.siteName} (${site.orsId})`
         )
-        await expect(
-          workItemDetail.caseHeaderFieldByKey('charge')
-        ).not.toExist()
+      })
+
+      it(`reads "${scope}: ORS update" on its Related change applications row`, async () => {
+        const { id, applicationReference } = requests[scope]
+
+        await workItems.openWorkItem(id)
+        await workItemDetail.gotoRelatedRequests()
+
+        expect(await workItemDetail.relatedRequestsRows()).toEqual([
+          expect.objectContaining({
+            reference: applicationReference,
+            type: `${scope}: ORS update`
+          })
+        ])
       })
     })
   }
