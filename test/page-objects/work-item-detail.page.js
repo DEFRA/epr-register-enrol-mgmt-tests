@@ -1721,7 +1721,7 @@ class WorkItemDetailPage extends Page {
 
   async withdrawOrsInterimSiteNames() {
     const names = await $$('[data-testid="interim-site-name"]')
-    return Promise.all(names.map((name) => name.getText()))
+    return Promise.all([...names].map((name) => name.getText()))
   }
 
   /**
