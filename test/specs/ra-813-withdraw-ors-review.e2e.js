@@ -5,6 +5,7 @@ import detail from '../page-objects/work-item-detail.page.js'
 import dulyMaking from '../page-objects/duly-making.page.js'
 import decision from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
+import slaExtend from '../page-objects/sla-extend.page.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { statusPushes } from '../support/status-push-audit.js'
 import { ADD_ORS_SUBMITTED_BY } from '../support/in-year-change-api.js'
@@ -17,6 +18,7 @@ import {
   WITHDRAW_ORS_TYPE_ID as TYPE_ID,
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
+import { farFutureDeadline } from '../support/sla-extend-date.js'
 import { formatUkHeaderDate } from '../support/uk-time.js'
 
 const EM_DASH = '—'
@@ -40,8 +42,11 @@ const TAB_KEYS = [
  *             reference as the caption, the location, "-" for the charge
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
- *   assign    AC3: assign, reassign, unassign; each is in Application history
- *   duly make AC4: a payment date to enter and "-" for the charge
+ *   assign    AC3: assign, reassign, unassign, and change the due date; each
+ *             is in Application history
+ *   duly make AC4: a payment date to enter, "-" for the charge and payment
+ *             reference, the related change requests, then the payment date
+ *             and due date in the header
  *   approve   AC5: the caseworker enters the effective date, which may be
  *             in the future
  *   refuse    AC7: refuse the other withdrawal
@@ -139,6 +144,19 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         'Related change requests (2)'
       )
     })
+
+    it('lists both withdrawals on the Related change requests tab', async () => {
+      await detail.gotoRelatedRequests()
+      const rows = await detail.relatedRequestsRows()
+      expect(rows.map((row) => row.reference).sort()).toEqual(
+        request.withdrawals
+          .map(({ workItem }) => workItem.applicationReference)
+          .sort()
+      )
+      for (const row of rows) {
+        expect(row.type).toBe('Withdraw approved ORS')
+      }
+    })
   })
 
   describe('AC2: the Application summary', () => {
@@ -209,6 +227,19 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await dulyMaking.assertOnPage()
       await expect(dulyMaking.paymentDateGroup()).toExist()
       expect(await dulyMaking.chargeAmountText()).toBe(NO_PAYMENT)
+      expect(await dulyMaking.paymentReferenceText()).toBe(NO_PAYMENT)
+    })
+
+    it('lists both withdrawals as related change requests', async () => {
+      const rows = await dulyMaking.relatedRows()
+      expect(rows.map((row) => row.reference).sort()).toEqual(
+        request.withdrawals
+          .map(({ workItem }) => workItem.applicationReference)
+          .sort()
+      )
+      for (const row of rows) {
+        expect(row.type).toBe('Withdraw approved ORS')
+      }
     })
 
     it('duly makes it with a payment date', async () => {
@@ -222,6 +253,18 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await detail.assertState('Duly made')
       const { payload } = await getWorkItem(approval.workItem.id)
       expect(payload.paymentDate).toBeTruthy()
+    })
+
+    // AC4b: the header takes the payment date entered (today's), and the
+    // SLA clock starts from it, so the due date is no longer blank.
+    it('shows the payment date and the due date in the header', async () => {
+      await workItems.openWorkItem(approval.workItem.id)
+      await expect(detail.caseHeaderFieldByKey('payment-date')).toHaveText(
+        dateAdded
+      )
+      expect((await detail.caseHeaderFieldText('dueOn')).trim()).not.toBe(
+        EM_DASH
+      )
     })
 
     it('records duly making in Application history', async () => {
@@ -261,6 +304,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
     it('records the determination in Application history', async () => {
       await detail.gotoAudit()
       await detail.assertAuditEntry('Determination made: Approved')
+      await detail.assertAuditEntry('Note added')
     })
 
     it('cannot confirm contact while the operator journey refuses the push', async () => {
@@ -285,7 +329,32 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
   describe('AC7: refusal', () => {
     before(async () => {
       await dulyMake(refusal.workItem.id)
-      await startAssessment(refusal.workItem.id)
+    })
+
+    // AC3: changing the due date from Duly made assigns the caller and starts
+    // assessment (RA-595), so the refusal below has nothing left to start.
+    it('changes the due date', async () => {
+      const id = refusal.workItem.id
+      await workItems.openWorkItem(id)
+      const previous = (await detail.caseHeaderFieldText('dueOn')).trim()
+      await slaExtend.changeDeadline(id, {
+        reason: 'RA-813 ORS withdrawal deadline change',
+        date: farFutureDeadline()
+      })
+      expect(await detail.waitForDueOnToChangeFrom(previous)).not.toBe(previous)
+      await detail.assertStateId('assessment-in-progress')
+    })
+
+    it('records the due date change in Application history', async () => {
+      await workItems.openWorkItem(refusal.workItem.id)
+      await detail.gotoAudit()
+      await detail.waitForAuditEntryCount('sla-extended', 1)
+      await detail.expandAllAuditEntryDetails()
+      await detail.assertAuditDetailRow(
+        'sla-extended',
+        'Reason for change',
+        'RA-813 ORS withdrawal deadline change'
+      )
     })
 
     it('refuses the other withdrawal, awaiting applicant contact', async () => {

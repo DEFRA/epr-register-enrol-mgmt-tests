@@ -1,7 +1,7 @@
 /**
  * RA-813. ORS withdrawal (`withdraw-overseas-site`) submissions posted
  * straight to management-be's `POST /work-items`, as the operator backend
- * sends them when an operator withdraws accredited ORSs.
+ * sends them when an operator withdraws approved ORSs.
  *
  * A withdrawal is never charged: each site's `chargePence` is 0 and the
  * request has no `paymentReference`, which the operator backend leaves out of
