@@ -30,7 +30,17 @@ const TYPE_ID = 'add-overseas-site'
 describe('RA-600 card-paid duly making', () => {
   let submission
   let first
-  const paidAt = new Date(Date.now() - 2 * 86_400_000)
+  // Midday UTC two days ago: the same calendar day in London all year, so the
+  // expected date never depends on when the spec runs.
+  const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
+  const paidAt = new Date(
+    Date.UTC(
+      twoDaysAgo.getUTCFullYear(),
+      twoDaysAgo.getUTCMonth(),
+      twoDaysAgo.getUTCDate(),
+      12
+    )
+  )
 
   before(async () => {
     submission = await submitAddOverseasSiteRequest({
