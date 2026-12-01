@@ -1,5 +1,5 @@
 /**
- * RA-813. ORS withdrawal (`deaccredit-overseas-site`) submissions posted
+ * RA-813. ORS withdrawal (`withdraw-overseas-site`) submissions posted
  * straight to management-be's `POST /work-items`, as the operator backend
  * sends them when an operator withdraws accredited ORSs.
  *
@@ -19,7 +19,7 @@
 import { expectStatus, managementBeRequest } from './backend-api.js'
 import { buildAddOverseasSiteRequest } from './in-year-change-api.js'
 
-export const DEACCREDIT_ORS_TYPE_ID = 'deaccredit-overseas-site'
+export const WITHDRAW_ORS_TYPE_ID = 'withdraw-overseas-site'
 
 const interimSite = (siteId, siteNumber, siteName) => ({
   siteId,
@@ -37,7 +37,7 @@ const interimSite = (siteId, siteNumber, siteName) => ({
 
 function buildWithdrawalSite({ token, organisationName, number }) {
   return {
-    typeId: DEACCREDIT_ORS_TYPE_ID,
+    typeId: WITHDRAW_ORS_TYPE_ID,
     siteId: `e2e-site-${token}-w${number}`,
     orsId: String(number).padStart(3, '0'),
     siteName: `${organisationName} ORS ${number}`,
@@ -81,14 +81,14 @@ export function buildOrsWithdrawalRequest({
   )
   const payload = {
     ...request.payload,
-    changeType: DEACCREDIT_ORS_TYPE_ID,
+    changeType: WITHDRAW_ORS_TYPE_ID,
     chargePence: 0,
     sites: withdrawalSites
   }
   // Nothing to pay: no payment reference.
   delete payload.paymentReference
   return {
-    typeId: DEACCREDIT_ORS_TYPE_ID,
+    typeId: WITHDRAW_ORS_TYPE_ID,
     payload,
     organisationName,
     operatorOrgNumber,

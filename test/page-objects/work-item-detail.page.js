@@ -1703,8 +1703,8 @@ class WorkItemDetailPage extends Page {
    * RA-813. An ORS withdrawal's detail page and Application summary: the ORS
    * read-only, its interim sites and the notice that approval removes them.
    */
-  deaccreditOverseasSiteDetail() {
-    return $('[data-testid="deaccredit-overseas-site-detail"]')
+  withdrawOverseasSiteDetail() {
+    return $('[data-testid="withdraw-overseas-site-detail"]')
   }
 
   withdrawOrsIntro() {

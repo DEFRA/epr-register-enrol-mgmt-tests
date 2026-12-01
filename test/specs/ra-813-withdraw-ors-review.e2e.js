@@ -14,9 +14,9 @@ import {
   startAssessment
 } from '../support/standard-lifecycle-journey.js'
 import {
-  DEACCREDIT_ORS_TYPE_ID as TYPE_ID,
+  WITHDRAW_ORS_TYPE_ID as TYPE_ID,
   submitOrsWithdrawalRequest
-} from '../support/deaccredit-overseas-site-api.js'
+} from '../support/withdraw-overseas-site-api.js'
 import { formatUkHeaderDate } from '../support/uk-time.js'
 
 const EM_DASH = '—'
@@ -34,7 +34,7 @@ const TAB_KEYS = [
 /**
  * RA-813. An ORS withdrawal in Case Management: an operator request holding
  * two ORS withdrawals, posted straight to management-be in one POST as the
- * operator backend sends it (see support/deaccredit-overseas-site-api.js).
+ * operator backend sends it (see support/withdraw-overseas-site-api.js).
  *
  *   header    AC1: the site name and ORS id as the title, the application
  *             reference as the caption, the location, "-" for the charge
@@ -83,7 +83,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await workItems.searchByOrgName(request.organisationName)
     })
 
-    it('lists both withdrawals under one SUB reference, as "ORS withdrawal"', async () => {
+    it('lists both withdrawals under one SUB reference, as "Withdraw approved ORS"', async () => {
       expect(await workItems.getTileCount()).toBe(2)
       for (const { site, workItem } of request.withdrawals) {
         await expect(
@@ -94,7 +94,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         ).toHaveText(`${site.siteName} (${site.orsId})`)
         await expect(
           workItems.tileField(workItem.id, 'request-type')
-        ).toHaveText('Request type: ORS withdrawal')
+        ).toHaveText('Request type: Withdraw approved ORS')
       }
     })
   })
@@ -106,7 +106,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
 
     it('titles the header with the site and its reference, shows the location and "-" for the charge', async () => {
       const { site, workItem } = approval
-      await expect(detail.deaccreditOverseasSiteDetail()).toExist()
+      await expect(detail.withdrawOverseasSiteDetail()).toExist()
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
@@ -118,7 +118,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       )
       await expect(detail.caseHeaderFieldByKey('charge')).toHaveText(NO_PAYMENT)
       expect(await detail.caseHeaderMeta()).toEqual([
-        'Application type: ORS withdrawal',
+        'Application type: Withdraw approved ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
