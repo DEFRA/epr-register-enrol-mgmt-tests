@@ -150,7 +150,7 @@ export function listWorkItemsViaApi(params) {
 
 /**
  * RA-681. Page 1 of the requests submitted with `workItemId`, as the Related
- * change requests tab reads them from management-be.
+ * change applications tab reads them from management-be.
  */
 export async function getRelatedWorkItemsViaApi(workItemId) {
   const { body } = expectStatus(
