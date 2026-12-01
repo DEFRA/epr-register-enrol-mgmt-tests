@@ -13,7 +13,7 @@ import { formatUkHeaderDate } from '../support/uk-time.js'
  * header: the site name and ORS id as the title (the reference is in the
  * breadcrumb only), no organisation, and the meta items in the order
  * re-accreditation shares. The charge is the site's own. It has four
- * tabs (Application summary, Accreditation summary, Related change requests,
+ * tabs (Application summary, Accreditation summary, Related change applications,
  * Application history); their content is `ra-769-accreditation-summary-tab`
  * and `ra-770-related-requests-tab`.
  * Every tab keeps the same header.
@@ -80,7 +80,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
 
     it('shows the ten meta items, in the order re-accreditation shares, with the site charge', async () => {
       expect(await workItemDetail.caseHeaderMeta()).toEqual([
-        'Application type: New ORS accreditation',
+        'Application type: Add registered ORS to accreditation',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
@@ -104,13 +104,13 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
       'Accreditation summary',
       'accreditationSummary',
       () => workItemDetail.accreditationSummaryHeading(),
-      'Accreditation Summary'
+      'Accreditation summary'
     ],
     [
-      'Related change requests',
+      'Related change applications',
       'relatedRequests',
       () => workItemDetail.relatedRequestsHeading(),
-      'Related requests (2)'
+      'Related change applications (2)'
     ]
   ]) {
     describe(name, () => {
@@ -149,7 +149,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
     it('keeps the add-ORS header', async () => {
       await expectAddOrsHeader(submission)
       await expect(headerField('request-type')).toHaveText(
-        'New ORS accreditation'
+        'Add registered ORS to accreditation'
       )
       await expect(headerField('charge')).toHaveText('£328.00')
     })
