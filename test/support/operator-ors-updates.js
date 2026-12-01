@@ -247,13 +247,16 @@ function seededSites(application, seeded) {
 }
 
 // The versions a grant writes: an add or an update (ChangeRequestGranted) and,
-// RA-676, a withdrawal (ChangeRequestDeaccredited).
-const GRANTED_REASONS = ['ChangeRequestGranted', 'ChangeRequestDeaccredited']
+// RA-676, a withdrawal (ChangeRequestWithdrawalGranted).
+const GRANTED_REASONS = [
+  'ChangeRequestGranted',
+  'ChangeRequestWithdrawalGranted'
+]
 const CURRENT_VALID_TO = new Date('9999-12-31T23:59:59.999Z')
 
 /**
  * Rolls a domain model entity (`filter` picks its versions) back to the
- * version before its first grant one (ChangeRequestGranted or, RA-676, ChangeRequestDeaccredited): deletes that grant and
+ * version before its first grant one (ChangeRequestGranted or, RA-676, ChangeRequestWithdrawalGranted): deletes that grant and
  * every version after it (a version written on top of a grant carries the
  * grant's changes) and makes the version before current again. Returns how
  * many it deleted. Anything unexpected (a non-grant version on top of a
