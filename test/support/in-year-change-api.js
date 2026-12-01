@@ -30,6 +30,9 @@ const hex = () => randomBytes(6).toString('hex')
  * overseas site shape (address, contact, codes, interim sites and BES files)
  * plus the site's own `chargePence`. One active interim site and one Clean BES
  * file with its valid-from and expiry dates.
+ *
+ * RA-681. `selected` is false, as the operator backend sends every add-ORS
+ * site: its ORS is registered until the add is granted.
  */
 function buildSite({ token, organisationName, number, suppliedFields }) {
   return {
@@ -85,6 +88,7 @@ function buildSite({ token, organisationName, number, suppliedFields }) {
       ]
     },
     suppliedFields,
+    selected: false,
     chargePence: ADD_ORS_SITE_CHARGE_PENCE
   }
 }
