@@ -13,7 +13,7 @@ import { formatUkHeaderDate } from '../support/uk-time.js'
 const TYPE_ID = 'add-overseas-site'
 
 /**
- * RA-600 (RA-720, RA-724). Once GOV.UK Pay has confirmed a card payment, the
+ * RA-600 (RA-720, RA-723). Once GOV.UK Pay has confirmed a card payment, the
  * operator backend records it on each work item it covers, and the regulator
  * sees and duly makes it as paid by card (Figma: Case Management service Duly
  * Make - Payment date, card payment received):
@@ -66,7 +66,8 @@ describe('RA-600 card-paid duly making', () => {
   it('shows the application as paid by card, on the date it was paid', async () => {
     await workItems.openWorkItem(first.id)
     await detail.assertState('Not started')
-    expect(await $('body').getText()).toContain('Paid by card')
+    expect((await detail.caseHeaderFieldText('charge')).trim()).toBe('£328.00')
+    expect(await detail.caseHeaderMeta()).toContain('Paid by card: £328.00')
     expect((await detail.caseHeaderFieldText('paymentDate')).trim()).toBe(
       formatUkHeaderDate(paidAt)
     )
