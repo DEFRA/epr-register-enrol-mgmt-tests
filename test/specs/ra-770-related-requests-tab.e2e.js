@@ -5,7 +5,7 @@ import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 
 /**
- * RA-770. The Related change requests tab of an add-ORS case: its label
+ * RA-770. The Related change applications tab of an add-ORS case: its label
  * carries the number of requests in the submission on every tab; it shows the
  * accreditation (Accreditation number, Status, start date and year), then
  * "Related change applications (n)": every request submitted with this one, ten to a
@@ -36,7 +36,7 @@ function expectedRow(submission, index) {
 
 const tabText = () => workItemDetail.tab('relatedRequests').getText()
 
-describe('RA-770 Related change requests tab', () => {
+describe('RA-770 Related change applications tab', () => {
   before(async () => {
     await login.login()
   })

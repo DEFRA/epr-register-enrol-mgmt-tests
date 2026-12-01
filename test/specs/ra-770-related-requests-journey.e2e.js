@@ -16,7 +16,7 @@ import {
  * RA-770. End to end from the operator journey: an operator adds two ORSs to
  * one change request on org 50019's seeded accreditation and submits it, the
  * operator backend raises one add-ORS work item per site under one
- * submission, and each case's Related change requests tab lists both, itself first.
+ * submission, and each case's Related change applications tab lists both, itself first.
  *
  * Runs only against the monorepo's root stack with MONOREPO_MONGO_URL set
  * (see support/operator-change-requests.js): it resets org 50019's change
@@ -29,7 +29,7 @@ const BES_FILENAME = `ra770-bes-evidence-${Date.now()}.pdf`
 const BES_CONTENT = `%PDF-1.4\nRA-770 BES evidence ${Date.now()}\n%%EOF\n`
 
 describeIfMonorepoMongo(
-  'RA-770: Related requests for a submission from the operator journey',
+  'RA-770: Related change applications for a submission from the operator journey',
   () => {
     let applicationId
     let rotterdam

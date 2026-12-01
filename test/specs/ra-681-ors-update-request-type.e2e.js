@@ -2,8 +2,8 @@ import { expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItemDetail from '../page-objects/work-item-detail.page.js'
 import workItems from '../page-objects/work-items.page.js'
-import { submitUpdateOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { uniqueOrganisationName } from '../support/unique-name.js'
+import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
 import { getRelatedWorkItemsViaApi } from '../support/work-item-api.js'
 
 /**
@@ -26,15 +26,16 @@ describe('RA-681 ORS update request type', () => {
       ['approved', true],
       ['registered', false]
     ]) {
-      const submission = await submitUpdateOverseasSiteRequest({
+      const submission = await submitOrsUpdateRequest({
         organisationNamePrefix: `${token} ${scope}`,
-        siteCount: 1,
+        addCount: 0,
         selected
       })
+      const [{ site, workItem }] = submission.updates
       requests[scope] = {
-        id: submission.workItems[0].id,
-        applicationReference: submission.workItems[0].applicationReference,
-        site: submission.sites[0]
+        id: workItem.id,
+        applicationReference: workItem.applicationReference,
+        site
       }
     }
     await login.login()

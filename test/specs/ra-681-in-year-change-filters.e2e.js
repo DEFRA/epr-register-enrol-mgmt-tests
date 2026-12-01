@@ -1,11 +1,9 @@
 import { $$, browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
-import {
-  submitAddOverseasSiteRequest,
-  submitUpdateOverseasSiteRequest
-} from '../support/in-year-change-api.js'
+import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { uniqueOrganisationName } from '../support/unique-name.js'
+import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
 
 /**
  * RA-681. The "In-year change" (Tonnage, ORS) and "ORS management"
@@ -43,11 +41,11 @@ describe('RA-681 "In-year change" and "ORS management" filters', () => {
       siteCount: 1
     })
     addOrsId = add.workItems[0].id
-    const update = await submitUpdateOverseasSiteRequest({
+    const update = await submitOrsUpdateRequest({
       organisationNamePrefix: `${token} Update`,
-      siteCount: 1
+      addCount: 0
     })
-    updateOrsId = update.workItems[0].id
+    updateOrsId = update.updates[0].workItem.id
     await login.login()
   })
 

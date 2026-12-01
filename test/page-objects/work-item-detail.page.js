@@ -682,7 +682,7 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-770. Open the Related change requests tab of an add-ORS case and wait
+   * RA-770. Open the Related change applications tab of an add-ORS case and wait
    * for its page.
    */
   async gotoRelatedRequests() {
@@ -710,7 +710,7 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-770. The Related requests table's rows, in page order, as
+   * RA-770. The Related change applications table's rows, in page order, as
    *   { reference, link, site, type, charge, status }
    * where `link` is the reference's href.
    */
@@ -734,7 +734,7 @@ class WorkItemDetailPage extends Page {
     return result
   }
 
-  /** RA-770. The pagination under the Related requests table. */
+  /** RA-770. The pagination under the Related change applications table. */
   relatedRequestsPagination() {
     return $('[data-testid="related-requests-tab"] .govuk-pagination')
   }
@@ -748,7 +748,9 @@ class WorkItemDetailPage extends Page {
       .click()
     await browser.waitUntil(
       async () => new URL(await browser.getUrl()).search === `?page=${page}`,
-      { timeoutMsg: `Expected page ${page} of the Related change requests tab` }
+      {
+        timeoutMsg: `Expected page ${page} of the Related change applications tab`
+      }
     )
   }
 

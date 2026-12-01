@@ -45,7 +45,7 @@ const TAB_KEYS = [
  *   header    the site name and ORS id as the title, the application
  *             reference as the caption, the location, and no charge or
  *             payment date: an update is never paid for
- *   tabs      the four in-year change tabs; Related change requests lists
+ *   tabs      the four in-year change tabs; Related change applications lists
  *             the add and both updates
  *   summary   each detail's current version against the requested change,
  *             only the changed ones marked; the interim sites changed,
@@ -176,7 +176,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       ])
     })
 
-    it('shows the four tabs, Related change requests counting all three', async () => {
+    it('shows the four tabs, Related change applications counting all three', async () => {
       expect(await detail.caseTabKeys()).toEqual(TAB_KEYS)
       expect(await detail.isActiveTab('summary')).toBe(true)
       await expect(detail.tab('relatedRequests')).toHaveText(
@@ -184,7 +184,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       )
     })
 
-    it('lists the add and both updates as related change requests', async () => {
+    it('lists the add and both updates as related change applications', async () => {
       await detail.gotoRelatedRequests()
       const rows = await detail.relatedRequestsRows()
       expect(rows.map((row) => row.reference).sort()).toEqual(

@@ -13,7 +13,7 @@ import { formatUkHeaderDate } from '../support/uk-time.js'
  * header: the site name and ORS id as the title (the reference is in the
  * breadcrumb only), no organisation, and the meta items in the order
  * re-accreditation shares. The charge is the site's own. It has four
- * tabs (Application summary, Accreditation summary, Related change requests,
+ * tabs (Application summary, Accreditation summary, Related change applications,
  * Application history); their content is `ra-769-accreditation-summary-tab`
  * and `ra-770-related-requests-tab`.
  * Every tab keeps the same header.
