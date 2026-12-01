@@ -113,6 +113,8 @@ describeIfMonorepoMongo(
         expect(site.typeId).toBe(WITHDRAW_ORS_TYPE_ID)
         expect(site.orsId).toBe(GDANSK.orsId)
         expect(site.chargePence).toBe(0)
+        // RA-681: only an approved ORS can be withdrawn, so it is sent selected.
+        expect(site.selected).toBe(true)
         expect(site.interimSites.map((i) => i.siteName).sort()).toEqual([
           'Gdynia Transfer Hub',
           'Szczecin Sorting Centre'
