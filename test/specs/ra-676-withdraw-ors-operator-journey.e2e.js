@@ -19,7 +19,7 @@ import {
   waitForOrsUpdateItemStatus
 } from '../support/operator-ors-updates.js'
 import {
-  DEACCREDIT_ORS_TYPE_ID,
+  WITHDRAW_ORS_TYPE_ID,
   submitOrsWithdrawalChangeRequest
 } from '../support/operator-ors-withdrawals.js'
 
@@ -105,12 +105,12 @@ describeIfMonorepoMongo(
 
       it('raises a free ORS withdrawal work item carrying the ORS and its interim sites', async () => {
         const workItem = await getWorkItem(withdrawal.id)
-        expect(workItem.typeId).toBe(DEACCREDIT_ORS_TYPE_ID)
+        expect(workItem.typeId).toBe(WITHDRAW_ORS_TYPE_ID)
         expect(workItem.payload.applicationReference).toBe(withdrawal.reference)
         expect(workItem.payload.chargePence).toBe(0)
         expect(workItem.payload).not.toHaveProperty('paymentReference')
         const [site] = workItem.payload.sites
-        expect(site.typeId).toBe(DEACCREDIT_ORS_TYPE_ID)
+        expect(site.typeId).toBe(WITHDRAW_ORS_TYPE_ID)
         expect(site.orsId).toBe(GDANSK.orsId)
         expect(site.chargePence).toBe(0)
         expect(site.interimSites.map((i) => i.siteName).sort()).toEqual([
@@ -122,7 +122,7 @@ describeIfMonorepoMongo(
       it('holds the ORS, which stays Approved until the regulator decides', async () => {
         const { item, site } = await getOrsUpdateItem(withdrawal)
         expect(item.status).toBe('Submitted')
-        expect(item.changeType).toBe(DEACCREDIT_ORS_TYPE_ID)
+        expect(item.changeType).toBe(WITHDRAW_ORS_TYPE_ID)
         expect(site.accreditationStatus).toBe('Accredited')
         expect(site.pendingRequestStatus).toBe('Submitted')
       })

@@ -1,5 +1,5 @@
 /**
- * RA-676. Path B for ORS withdrawal (`deaccredit-overseas-site`) work items: an
+ * RA-676. Path B for ORS withdrawal (`withdraw-overseas-site`) work items: an
  * in-year change request that withdraws an accredited overseas reprocessing
  * site (ORS), with its interim sites, from the accreditation, built and
  * submitted through the Registration & Accreditation service backend (the
@@ -31,7 +31,7 @@ import {
 } from './operator-journey-store.js'
 import { IN_YEAR_UPDATE_ORGANISATION_ID } from './operator-ors-updates.js'
 
-export const DEACCREDIT_ORS_TYPE_ID = 'deaccredit-overseas-site'
+export const WITHDRAW_ORS_TYPE_ID = 'withdraw-overseas-site'
 
 const changesPath = (applicationId, suffix = '') =>
   organisationChangesPath(IN_YEAR_UPDATE_ORGANISATION_ID, applicationId, suffix)
@@ -54,7 +54,7 @@ export async function submitOrsWithdrawalChangeRequest({
     await operatorBackendRequest(
       'POST',
       changesPath(applicationId, '/requests/current/sites'),
-      { body: { siteId: site.siteId, changeType: DEACCREDIT_ORS_TYPE_ID } }
+      { body: { siteId: site.siteId, changeType: WITHDRAW_ORS_TYPE_ID } }
     ),
     [200, 201],
     `withdraw ORS ${site.orsId} in a change request`
@@ -85,7 +85,7 @@ export async function submitOrsWithdrawalChangeRequest({
     .find(
       (s) =>
         s.siteId === site.siteId &&
-        s.changeType === DEACCREDIT_ORS_TYPE_ID &&
+        s.changeType === WITHDRAW_ORS_TYPE_ID &&
         !FINAL_ITEM_STATUSES.has(s.status)
     )
   if (!item) {

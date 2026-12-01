@@ -49,11 +49,11 @@ import { UPDATE_ORS_TYPE_ID } from './update-overseas-site-api.js'
 
 export const IN_YEAR_UPDATE_ORGANISATION_ID = '50025'
 
-// RA-676: a withdrawal (deaccredit-overseas-site) is an ORS change too.
+// RA-676: a withdrawal (withdraw-overseas-site) is an ORS change too.
 const ORS_CHANGE_TYPE_IDS = [
   'add-overseas-site',
   UPDATE_ORS_TYPE_ID,
-  'deaccredit-overseas-site'
+  'withdraw-overseas-site'
 ]
 
 /** As the dev seed leaves an accredited 50025 ORS on the accreditation. */
