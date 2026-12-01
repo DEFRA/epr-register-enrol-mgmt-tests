@@ -19,9 +19,15 @@ import {
   waitForOrsUpdateItemStatus
 } from '../support/operator-ors-updates.js'
 import {
+  ADD_ORS_TYPE_ID,
   WITHDRAW_ORS_TYPE_ID,
+  setOrsBesEvidence,
+  submitOrsReAddChangeRequest,
   submitOrsWithdrawalChangeRequest
 } from '../support/operator-ors-withdrawals.js'
+
+const BES_FILE_ID = 'e2e-ra676-bes'
+const GDANSK_INTERIM_SITE_IDS = [902511, 902512]
 
 /** The UK calendar date of `date`, as { day, month, year } strings, and yyyy-MM-dd. */
 function ukDate(date) {
@@ -53,6 +59,10 @@ function ukDate(date) {
  *            valid from that date, the ORS is Registered (no longer
  *            Approved) and still listed, its interim sites are withdrawn,
  *            and it can be added again with its answers editable (Q9)
+ *   add back ORS 001 is added again through the normal, charged add journey
+ *            and granted: it is Approved again, with its answers and BES
+ *            file kept and its two interim sites back under their own ids
+ *            (AC05)
  *   refusal  ORS 002 is withdrawn, duly made, refused and applicant contact
  *            confirmed: the case closes as Refused, the item is Rejected and
  *            the ORS is still Approved and free to change again
@@ -97,6 +107,12 @@ describeIfMonorepoMongo(
       const effective = ukDate(new Date())
 
       before(async () => {
+        // AC05: a BES file the ORS holds, which must outlast the withdrawal.
+        await setOrsBesEvidence({
+          applicationId,
+          site: GDANSK,
+          fileId: BES_FILE_ID
+        })
         withdrawal = await submitOrsWithdrawalChangeRequest({
           applicationId,
           site: GDANSK
@@ -168,6 +184,9 @@ describeIfMonorepoMongo(
         expect(String(site.site.validTo).slice(0, 10)).toBe(effective.iso)
         expect(site.site.siteName).toBe(GDANSK.siteName)
         expect(site.site.operationCodes).toEqual(['R3'])
+        expect(
+          site.site.besEvidence.besEvidenceUploads.map((f) => f.fileId)
+        ).toEqual([BES_FILE_ID])
         // AC07: its interim sites are withdrawn, not deleted.
         expect(site.site.interimSites).toHaveLength(2)
         for (const interim of site.site.interimSites) {
@@ -178,6 +197,59 @@ describeIfMonorepoMongo(
       it('lets the operator add the ORS again, with no answers locked (Q9)', async () => {
         const { site } = await getOrsUpdateItem(withdrawal)
         expect(site.lockedFields).toEqual([])
+      })
+
+      describe('adding it back (Q9, AC05)', () => {
+        let reAdd
+
+        before(async () => {
+          reAdd = await submitOrsReAddChangeRequest({
+            applicationId,
+            site: GDANSK
+          })
+        })
+
+        it('raises a charged add-ORS work item', async () => {
+          const workItem = await getWorkItem(reAdd.id)
+          expect(workItem.typeId).toBe(ADD_ORS_TYPE_ID)
+          const [site] = workItem.payload.sites
+          expect(site.orsId).toBe(GDANSK.orsId)
+          expect(site.chargePence).toBe(32800)
+        })
+
+        it('granting it approves the ORS again, with its answers, BES file and interim sites back', async () => {
+          await dulyMake(reAdd.id)
+          await waitForOrsUpdateItemStatus(reAdd, 'DulyMade')
+          await startAssessment(reAdd.id)
+          await logDecision(reAdd.id, 'approved', {
+            note: 'RA-676 the ORS is added back',
+            effectiveDate: effective.fields
+          })
+          await confirmApplicantContact(reAdd.id)
+          await workItems.openWorkItem(reAdd.id)
+          await detail.assertReadOnlyOutcomePanel('Granted')
+
+          const { item, site } = await getOrsUpdateItem(reAdd)
+          expect(item.status).toBe('Approved')
+          expect(site.accreditationStatus).toBe('Accredited')
+          expect(site.site.selected).toBe(true)
+          expect(site.site.validTo ?? null).toBeNull()
+          expect(String(site.site.validFrom).slice(0, 10)).toBe(effective.iso)
+          // Its answers and BES file, as they were before the withdrawal.
+          expect(site.site.siteName).toBe(GDANSK.siteName)
+          expect(site.site.coordinates).toBe('54.3520, 18.6466')
+          expect(site.site.operationCodes).toEqual(['R3'])
+          expect(
+            site.site.besEvidence.besEvidenceUploads.map((f) => f.fileId)
+          ).toEqual([BES_FILE_ID])
+          // The interim sites the withdrawal took, back under their own ids.
+          expect(site.site.interimSites.map((i) => i.siteId).sort()).toEqual(
+            GDANSK_INTERIM_SITE_IDS
+          )
+          for (const interim of site.site.interimSites) {
+            expect(interim.removedAt ?? null).toBeNull()
+          }
+        })
       })
     })
 
