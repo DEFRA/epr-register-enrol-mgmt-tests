@@ -11,13 +11,13 @@ import { createWorkItemViaApi } from '../support/work-item-api.js'
  * (Applications, Withdrawals, Updates (detail changes)) sections narrow the
  * in-year change part of the list. management-fe sends their ticks as
  * `typeIds` in place of the `in-year-change` category, and an empty
- * Application type adds no other application type.
+ * Application type counts as every application type ticked.
  *
  * An add-ORS request, an ORS update request (RA-682) and a re-accreditation
  * share an organisation name token, so an organisation search lists exactly
  * these three. The re-accreditation shows that a tick in either section alone
- * never widens the list. Tonnage and ORS withdrawals aren't in case management
- * yet, so their options match nothing.
+ * narrows only the in-year changes. Tonnage and ORS withdrawals aren't in case
+ * management yet, so their options match nothing.
  */
 describe('RA-681 "In-year change" and "ORS management" filters', () => {
   const token = uniqueOrganisationName('RA681 Filter')
@@ -101,13 +101,20 @@ describe('RA-681 "In-year change" and "ORS management" filters', () => {
     )
   })
 
-  it('lists only the ORS items for "ORS" alone', async () => {
+  it('keeps the re-accreditation for "ORS" alone', async () => {
     await workItems.checkInYearChange('ors')
     await workItems.applyFilters()
 
     expect((await workItems.listedIds()).sort()).toEqual(
-      [addOrsId, updateOrsId].sort()
+      [addOrsId, updateOrsId, reAccreditationId].sort()
     )
+  })
+
+  it('hides the ORS items, not the re-accreditation, for "Tonnage" alone', async () => {
+    await workItems.checkInYearChange('tonnage')
+    await workItems.applyFilters()
+
+    expect(await workItems.listedIds()).toEqual([reAccreditationId])
   })
 
   it('narrows only the in-year changes when "Re-accreditation" is ticked too', async () => {
@@ -121,17 +128,27 @@ describe('RA-681 "In-year change" and "ORS management" filters', () => {
     )
   })
 
-  it('lists only the update item for "Updates (detail changes)" alone', async () => {
+  it('narrows only the in-year changes for "Updates (detail changes)" alone', async () => {
     await workItems.checkOrsManagement('updates')
     await workItems.applyFilters()
 
-    expect(await workItems.listedIds()).toEqual([updateOrsId])
+    expect((await workItems.listedIds()).sort()).toEqual(
+      [updateOrsId, reAccreditationId].sort()
+    )
     expect(await workItems.activeFilterLabels()).toContain(
       'ORS updates (detail changes)'
     )
   })
 
-  it('shows the empty state for "Withdrawals" alone', async () => {
+  it('hides the ORS items, not the re-accreditation, for "Withdrawals" alone', async () => {
+    await workItems.checkOrsManagement('withdrawals')
+    await workItems.applyFilters()
+
+    expect(await workItems.listedIds()).toEqual([reAccreditationId])
+  })
+
+  it('shows the empty state for "In-year change" with "Withdrawals"', async () => {
+    await workItems.checkApplicationType('in-year-change')
     await workItems.checkOrsManagement('withdrawals')
     await workItems.applyFilters()
 
@@ -157,7 +174,9 @@ describe('RA-681 "In-year change" and "ORS management" filters', () => {
     await workItems.checkInYearChange('ors')
     await workItems.checkOrsManagement('updates')
     await workItems.applyFilters()
-    expect(await workItems.listedIds()).toEqual([updateOrsId])
+    expect((await workItems.listedIds()).sort()).toEqual(
+      [updateOrsId, reAccreditationId].sort()
+    )
 
     const before = await browser.getUrl()
     await workItems.clearAllFilters()
