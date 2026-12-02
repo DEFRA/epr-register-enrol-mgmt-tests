@@ -137,15 +137,15 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       ])
     })
 
-    it('shows the four tabs, Related change requests counting both', async () => {
+    it('shows the four tabs, Related change applications counting both', async () => {
       expect(await detail.caseTabKeys()).toEqual(TAB_KEYS)
       expect(await detail.isActiveTab('summary')).toBe(true)
       await expect(detail.tab('relatedRequests')).toHaveText(
-        'Related change requests (2)'
+        'Related change applications (2)'
       )
     })
 
-    it('lists both withdrawals on the Related change requests tab', async () => {
+    it('lists both withdrawals on the Related change applications tab', async () => {
       await detail.gotoRelatedRequests()
       const rows = await detail.relatedRequestsRows()
       expect(rows.map((row) => row.reference).sort()).toEqual(
@@ -230,7 +230,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       expect(await dulyMaking.paymentReferenceText()).toBe(NO_PAYMENT)
     })
 
-    it('lists both withdrawals as related change requests', async () => {
+    it('lists both withdrawals as related change applications', async () => {
       const rows = await dulyMaking.relatedRows()
       expect(rows.map((row) => row.reference).sort()).toEqual(
         request.withdrawals
