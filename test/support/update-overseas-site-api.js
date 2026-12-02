@@ -1,7 +1,7 @@
 /**
  * RA-782 / RA-767. ORS update (`update-overseas-site`) submissions posted
  * straight to management-be's `POST /work-items`, as the operator backend
- * sends them when an operator changes accredited ORSs, optionally alongside
+ * sends them when an operator changes approved ORSs, optionally alongside
  * adding a registered ORS in the same operator request.
  *
  * The operator backend sends one operator request as one POST: the
@@ -11,7 +11,7 @@
  * transaction, under one SUB reference whose `submissionSize` is every site
  * in it, or rejects it and creates nothing; a repeated `operatorRequestId` is
  * a replay. So the add and the updates share one SUB reference, and each
- * work item's Related change requests finds the others.
+ * work item's Related change applications finds the others.
  *
  * An update is never charged: each update site's `chargePence` is 0. A
  * request with no add has no charge and no `paymentReference`, which the
@@ -55,12 +55,13 @@ const interimDetails = ({ siteId, siteNumber, isNewSite, ...details }) =>
   details
 
 /**
- * One update site: an accredited ORS whose name changes, with two interim
+ * One update site: an approved ORS whose name changes, with two interim
  * sites (the first changed, the second removed) and one added, and one BES
  * file added to the one it holds. `number` keeps the ids unique across the
- * request: the add sites take the numbers before the update sites'.
+ * request: the add sites take the numbers before the update sites'. With
+ * `selected` false it is a registered ORS instead (RA-681).
  */
-function buildUpdateSite({ token, organisationName, number }) {
+function buildUpdateSite({ token, organisationName, number, selected }) {
   const siteName = `${organisationName} ORS ${number}`
   const details = {
     siteName,
@@ -94,6 +95,8 @@ function buildUpdateSite({ token, organisationName, number }) {
     typeId: UPDATE_ORS_TYPE_ID,
     siteId: `e2e-site-${token}-u${number}`,
     orsId: String(number).padStart(3, '0'),
+    // RA-681: the ORS's own flag, as the operator backend sends it.
+    selected,
     ...details,
     siteAddress: `${number} Harbour Estate, Gdansk, Poland`,
     country: 'Poland',
@@ -147,11 +150,16 @@ function buildUpdateSite({ token, organisationName, number }) {
  * `payload.sites` the add sites then the update sites, each with its own
  * `typeId`. No `submissionReference` or `submissionSize`: management-be
  * gives the request its SUB reference and counts its sites.
+ *
+ * RA-681. `selected` is every update site's flag: true (the default) for
+ * approved ORSs, false for registered ones. Case Management labels each
+ * update "Update approved ORS" or "Update registered ORS" from it.
  */
 export function buildOrsUpdateRequest({
   organisationNamePrefix,
   addCount = 1,
-  updateCount = 1
+  updateCount = 1,
+  selected = true
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
@@ -163,7 +171,12 @@ export function buildOrsUpdateRequest({
     ...site
   }))
   const updateSites = Array.from({ length: updateCount }, (_, index) =>
-    buildUpdateSite({ token, organisationName, number: addCount + index + 1 })
+    buildUpdateSite({
+      token,
+      organisationName,
+      number: addCount + index + 1,
+      selected
+    })
   )
   const typeId = addCount > 0 ? ADD_ORS_TYPE_ID : UPDATE_ORS_TYPE_ID
   const payload = {
@@ -210,12 +223,14 @@ export function postOrsUpdateRequest({ typeId, payload }) {
 export async function submitOrsUpdateRequest({
   organisationNamePrefix,
   addCount = 1,
-  updateCount = 1
+  updateCount = 1,
+  selected = true
 }) {
   const request = buildOrsUpdateRequest({
     organisationNamePrefix,
     addCount,
-    updateCount
+    updateCount,
+    selected
   })
   const { body } = expectStatus(
     await postOrsUpdateRequest(request),
