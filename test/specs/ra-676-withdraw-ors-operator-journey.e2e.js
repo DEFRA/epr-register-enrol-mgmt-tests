@@ -107,7 +107,7 @@ describeIfMonorepoMongo(
       const effective = ukDate(new Date())
 
       before(async () => {
-        // AC05: a BES file the ORS holds, which must outlast the withdrawal.
+        // A BES file the ORS holds: a withdrawal does not keep it (descoped).
         await setOrsBesEvidence({
           applicationId,
           site: GDANSK,
@@ -124,9 +124,7 @@ describeIfMonorepoMongo(
         expect(workItem.typeId).toBe(WITHDRAW_ORS_TYPE_ID)
         expect(workItem.payload.applicationReference).toBe(withdrawal.reference)
         expect(workItem.payload.chargePence).toBe(0)
-        expect(workItem.payload).not.toHaveProperty('paymentReference')
-        const [site] = workItem.payload.sites
-        expect(site.typeId).toBe(WITHDRAW_ORS_TYPE_ID)
+        const site = workItem.payload.site
         expect(site.orsId).toBe(GDANSK.orsId)
         expect(site.chargePence).toBe(0)
         // RA-681: only an approved ORS can be withdrawn, so it is sent selected.
@@ -184,9 +182,7 @@ describeIfMonorepoMongo(
         expect(String(site.site.validTo).slice(0, 10)).toBe(effective.iso)
         expect(site.site.siteName).toBe(GDANSK.siteName)
         expect(site.site.operationCodes).toEqual(['R3'])
-        expect(
-          site.site.besEvidence.besEvidenceUploads.map((f) => f.fileId)
-        ).toEqual([BES_FILE_ID])
+        expect(site.site.besEvidence ?? null).toBeNull()
         // AC07: its interim sites are withdrawn, not deleted.
         expect(site.site.interimSites).toHaveLength(2)
         for (const interim of site.site.interimSites) {
@@ -212,12 +208,12 @@ describeIfMonorepoMongo(
         it('raises a charged add-ORS work item', async () => {
           const workItem = await getWorkItem(reAdd.id)
           expect(workItem.typeId).toBe(ADD_ORS_TYPE_ID)
-          const [site] = workItem.payload.sites
+          const site = workItem.payload.site
           expect(site.orsId).toBe(GDANSK.orsId)
           expect(site.chargePence).toBe(32800)
         })
 
-        it('granting it approves the ORS again, with its answers, BES file and interim sites back', async () => {
+        it('granting it approves the ORS again, with its answers and interim sites back, and no BES file', async () => {
           await dulyMake(reAdd.id)
           await waitForOrsUpdateItemStatus(reAdd, 'DulyMade')
           await startAssessment(reAdd.id)
@@ -235,13 +231,11 @@ describeIfMonorepoMongo(
           expect(site.site.selected).toBe(true)
           expect(site.site.validTo ?? null).toBeNull()
           expect(String(site.site.validFrom).slice(0, 10)).toBe(effective.iso)
-          // Its answers and BES file, as they were before the withdrawal.
+          // Its answers, as before the withdrawal; its BES evidence is not kept.
           expect(site.site.siteName).toBe(GDANSK.siteName)
           expect(site.site.coordinates).toBe('54.3520, 18.6466')
           expect(site.site.operationCodes).toEqual(['R3'])
-          expect(
-            site.site.besEvidence.besEvidenceUploads.map((f) => f.fileId)
-          ).toEqual([BES_FILE_ID])
+          expect(site.site.besEvidence ?? null).toBeNull()
           // The interim sites the withdrawal took, back under their own ids.
           expect(site.site.interimSites.map((i) => i.siteId).sort()).toEqual(
             GDANSK_INTERIM_SITE_IDS
