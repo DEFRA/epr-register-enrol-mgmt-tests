@@ -15,7 +15,7 @@ import { expectStatus, managementBeRequest } from './backend-api.js'
 import { uniqueOrganisationName } from './unique-name.js'
 import { listWorkItemsViaApi } from './work-item-api.js'
 
-const TYPE_ID = 'add-overseas-site'
+const ADD_ORS_TYPE_ID = 'add-overseas-site'
 
 /**
  * Each site's own charge: the operator backend's per-site in-year ORS fee
@@ -30,6 +30,9 @@ const hex = () => randomBytes(6).toString('hex')
  * overseas site shape (address, contact, codes, interim sites and BES files)
  * plus the site's own `chargePence`. One active interim site and one Clean BES
  * file with its valid-from and expiry dates.
+ *
+ * RA-681. `selected` is false, as the operator backend sends every add-ORS
+ * site: its ORS is registered until the add is granted.
  */
 function buildSite({ token, organisationName, number, suppliedFields }) {
   return {
@@ -85,6 +88,7 @@ function buildSite({ token, organisationName, number, suppliedFields }) {
       ]
     },
     suppliedFields,
+    selected: false,
     chargePence: ADD_ORS_SITE_CHARGE_PENCE
   }
 }
@@ -120,7 +124,7 @@ export function buildAddOverseasSiteRequest({
   )
   const payload = {
     operatorRequestId: `e2e-request-${token}`,
-    changeType: TYPE_ID,
+    changeType: ADD_ORS_TYPE_ID,
     operatorOrganisationId: `e2e-${token}`,
     organisationName,
     operatorOrgNumber,
@@ -142,7 +146,7 @@ export function buildAddOverseasSiteRequest({
  */
 export function postAddOverseasSiteRequest(payload) {
   return managementBeRequest('POST', '/work-items', {
-    body: { typeId: TYPE_ID, source: 'mgmt-tests', payload }
+    body: { typeId: ADD_ORS_TYPE_ID, source: 'mgmt-tests', payload }
   })
 }
 
@@ -181,7 +185,7 @@ export async function submitAddOverseasSiteRequest({
 export async function listAddOverseasSiteWorkItems(organisationName) {
   const { body } = expectStatus(
     await listWorkItemsViaApi({
-      typeId: TYPE_ID,
+      typeId: ADD_ORS_TYPE_ID,
       orgName: organisationName,
       pageSize: '50'
     }),
