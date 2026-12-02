@@ -49,7 +49,21 @@ import { UPDATE_ORS_TYPE_ID } from './update-overseas-site-api.js'
 
 export const IN_YEAR_UPDATE_ORGANISATION_ID = '50025'
 
-const ORS_CHANGE_TYPE_IDS = ['add-overseas-site', UPDATE_ORS_TYPE_ID]
+/** RA-659: a new registered ORS (support/operator-new-registered-ors.js). */
+export const NEW_REGISTERED_ORS_TYPE_ID = 'add-new-overseas-site'
+
+const ORS_CHANGE_TYPE_IDS = [
+  'add-overseas-site',
+  UPDATE_ORS_TYPE_ID,
+  NEW_REGISTERED_ORS_TYPE_ID
+]
+
+/**
+ * The ORS ids the dev seed gives 50025 (A, B and E accredited, C and D
+ * registered only). RA-659: any other is a new registered ORS that a grant
+ * added, which the reset removes.
+ */
+const SEEDED_ORS_IDS = ['001', '002', '003', '004', '005']
 
 /** As the dev seed leaves an accredited 50025 ORS on the accreditation. */
 const interimSite = (siteId, siteNumber, siteName) => ({
@@ -157,8 +171,10 @@ const yearOf = (applicationId) => Number(applicationId.slice(1, 5))
  * PORTO) back as the dev seed leaves them: on the accreditation application,
  * keeping the domain model id the migration gave each, and, when dual-write
  * is on, in the domain model, by rolling those ORSs' versions and the
- * Accreditation's back to before the first grant. Anything unexpected there
- * is returned as `mismatches` and said in the run log.
+ * Accreditation's back to before the first grant. RA-659: it also removes any
+ * new registered ORS a grant added, from the accreditation application and
+ * the domain model. Anything unexpected there is returned as `mismatches` and
+ * said in the run log.
  */
 export async function resetInYearUpdateOrganisation({ applicationId, sites }) {
   const organisationId = IN_YEAR_UPDATE_ORGANISATION_ID
@@ -185,12 +201,25 @@ export async function resetInYearUpdateOrganisation({ applicationId, sites }) {
     const applicationsChanged = (
       await applications.updateOne(
         { _id: application._id },
-        { $set: { 'overseasSites.sites': seededSites(application, seeded) } }
+        {
+          $set: {
+            'overseasSites.sites': seededSites(application, seeded).filter(
+              (site) => SEEDED_ORS_IDS.includes(site.orsId)
+            )
+          }
+        }
       )
     ).modifiedCount
     const mismatches = []
     let orsVersions = 0
     if (application.registrationEntityId) {
+      // RA-659: a granted new registered ORS is a new domain model ORS.
+      orsVersions += (
+        await operator.collection('overseasSiteVersions').deleteMany({
+          registrationId: application.registrationEntityId,
+          orsId: { $nin: SEEDED_ORS_IDS }
+        })
+      ).deletedCount
       for (const { orsId } of sites) {
         orsVersions += await rollBackGrants(
           operator.collection('overseasSiteVersions'),
