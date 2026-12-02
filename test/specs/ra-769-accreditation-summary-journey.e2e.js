@@ -147,7 +147,7 @@ describeIfMonorepoMongo(
 
       it("shows the operator backend's accreditation, not the test one", async () => {
         await expect(detail.accreditationSummaryHeading()).toHaveText(
-          'Accreditation Summary'
+          'Accreditation summary'
         )
         await expect(detail.accreditationSummaryIntro()).toHaveText(
           ACCREDITATION_SUMMARY_INTRO

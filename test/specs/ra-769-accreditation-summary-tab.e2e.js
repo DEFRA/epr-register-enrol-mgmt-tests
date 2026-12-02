@@ -167,7 +167,7 @@ describe('RA-769 Accreditation summary tab', () => {
 
   it('shows the heading, then the intro', async () => {
     await expect(workItemDetail.accreditationSummaryHeading()).toHaveText(
-      'Accreditation Summary'
+      'Accreditation summary'
     )
     await expect(workItemDetail.accreditationSummaryIntro()).toHaveText(
       ACCREDITATION_SUMMARY_INTRO
@@ -423,7 +423,7 @@ describe('RA-769 Accreditation summary tab with nothing to show', () => {
 
   it('says the summary is not available, in place of the intro and rows', async () => {
     await expect(workItemDetail.accreditationSummaryHeading()).toHaveText(
-      'Accreditation Summary'
+      'Accreditation summary'
     )
     await expect(workItemDetail.accreditationSummaryUnavailable()).toHaveText(
       UNAVAILABLE
