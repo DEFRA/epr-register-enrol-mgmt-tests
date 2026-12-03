@@ -171,6 +171,18 @@ skip everywhere else:
   RA-782 service changes (management-be, management-fe and the operator
   journey backend): merge this repo's RA-782 PR after theirs, as CI's
   journey tests run the services' `:latest` images.
+- **Path B for ORS withdrawals** (`test/support/operator-ors-withdrawals.js`,
+  RA-676). The same route for withdrawing an accredited ORS, with its interim
+  sites, from the accreditation: the helper builds and submits the withdrawal
+  through the operator journey backend, and confirming applicant contact in
+  ra-676-withdraw-ors-operator-journey.e2e.js grants it (the ORS leaves the
+  accreditation from the effective date entered and stays Registered) or
+  refuses it. It uses org 50025 and resets it as the RA-782 spec does, before
+  and after: all of the org's change requests, work items and submissions are
+  deleted, and the ORSs go back as the seed leaves them. Don't run it at the
+  same time as the RA-782 spec or the fe-tests @monorepo specs on 50025. It
+  needs the RA-676 changes in management-be, management-fe and the operator
+  journey backend.
 
 Six cases, for five tickets, need a document no API can create:
 
