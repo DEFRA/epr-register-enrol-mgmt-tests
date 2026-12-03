@@ -170,16 +170,16 @@ describeIfMonorepoMongo(
       it('the operator sees the site as a Registered ORS, valid from the grant date', async () => {
         // The accredited operator's manage ORS page lists the accreditation's
         // sites: the granted one is there, not selected, so Registered.
-        const accredited = siteWithOrsId(
+        const registered = siteWithOrsId(
           await getAccreditationView(applicationId),
           newOrs.orsId
         )
-        expect(accredited).toBeDefined()
-        expect(accredited.accreditationStatus).toBe('Registered')
-        expect(accredited.pendingRequestId).toBeNull()
-        expect(accredited.site.siteName).toBe(newOrs.details.siteName)
-        expect(accredited.site.selected).toBe(false)
-        expect(String(accredited.site.validFrom).slice(0, 10)).toBe(grantedOn)
+        expect(registered).toBeDefined()
+        expect(registered.accreditationStatus).toBe('Registered')
+        expect(registered.pendingRequestId).toBeNull()
+        expect(registered.site.siteName).toBe(newOrs.details.siteName)
+        expect(registered.site.selected).toBe(false)
+        expect(String(registered.site.validFrom).slice(0, 10)).toBe(grantedOn)
         // The domain model's copy (the registration view) is written only with
         // dual-write on, which the committed root stack leaves off: the
         // backend's ChangeRequestNewSiteGrantDualWriteTests cover it.
