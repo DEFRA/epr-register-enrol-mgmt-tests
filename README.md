@@ -111,7 +111,11 @@ skip everywhere else:
   which `test/support/update-overseas-site-api.js` submits as one POST per
   operator request, updates and any add together under one SUB reference
   (RA-767). An ORS update's push at confirm applicant contact fails as an
-  add-ORS one does (below), so ra-782-update-ors-review stops there. Each item's `operatorOrganisationId`
+  add-ORS one does (below), so ra-782-update-ors-review stops there. ORS
+  withdrawal submissions (RA-813), which `test/support/withdraw-overseas-site-api.js`
+  submits as one POST per operator request with a withdrawal per site, are
+  the same: ra-813-withdraw-ors-review stops at confirm applicant contact.
+  Each item's `operatorOrganisationId`
   starts `e2e-`, which marks it as a test organisation whose ReEx lookups
   management-be answers from its own test data. The operator's side of a
   query or withdrawal is played by `query-resubmission.js` and
