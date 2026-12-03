@@ -29,7 +29,7 @@ import {
  *         (`showDueDate` now also requires `slaState !== 'Cancelled'`), while
  *         the rest of the card still renders.
  *   AC3 — the DETAIL page case header keeps `case-header-due-on` present (the
- *         layout is stable) but shows the em-dash "no value" fallback rather
+ *         layout is stable) but shows the `-` "no value" fallback rather
  *         than a formatted date.
  *
  * AC2 is the regression guard: a NON-terminal item whose clock is genuinely
@@ -109,9 +109,10 @@ describe('RA-359 — terminal work items do not advertise a running SLA', () => 
         expect(await detail.hasCaseHeaderField('dueOn')).toBe(true)
       })
 
-      it('shows the em-dash fallback rather than a date', async () => {
-        // U+2014 EM DASH — the case header's "no value" fallback. The retained
-        // SlaDueDate is deliberately NOT rendered for a Cancelled item.
+      it('shows the hyphen fallback rather than a date', async () => {
+        // A hyphen (U+002D), Case Management's "no value" fallback (RA-659).
+        // The retained SlaDueDate is deliberately NOT rendered for a Cancelled
+        // item.
         await expect(detail.caseHeaderField('dueOn')).toHaveText('-')
         expect(await detail.hasRealDueOn()).toBe(false)
       })
@@ -131,7 +132,7 @@ describe('RA-359 — terminal work items do not advertise a running SLA', () => 
     it('still shows a real due date in its case header', async () => {
       await workItems.openWorkItem(liveId)
       await detail.assertState('Duly made')
-      // A running clock renders a formatted date, not the em-dash fallback.
+      // A running clock renders a formatted date, not the `-` fallback.
       expect(await detail.hasRealDueOn()).toBe(true)
     })
   })

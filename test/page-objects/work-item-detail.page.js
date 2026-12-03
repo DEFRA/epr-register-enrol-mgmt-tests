@@ -1897,13 +1897,13 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * Whether the header's "Due date" carries a real date rather than the em-dash
+   * Whether the header's "Due date" carries a real date rather than the `-`
    * "no value" fallback.
    *
    * RA-295 replaces the old SLA tracker badge with this absolute due date, so
    * this is what "the caseworker can see the SLA clock is running" looks like
    * after the redesign. Asserting the field merely EXISTS would not do — it is
-   * rendered either way, showing an em dash when no clock has started.
+   * rendered either way, showing a hyphen when no clock has started.
    */
   async hasRealDueOn() {
     if (!(await this.hasCaseHeaderField('dueOn'))) {
