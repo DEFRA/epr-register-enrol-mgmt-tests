@@ -172,7 +172,7 @@ describe('RA-493 Duly Made payment information on the case header', () => {
     })
 
     it('shows the em dash for the charge rather than "Not received"', async () => {
-      await expect(detail.caseHeaderField('charge')).toHaveText('—')
+      await expect(detail.caseHeaderField('charge')).toHaveText('-')
     })
   })
 })

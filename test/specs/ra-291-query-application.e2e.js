@@ -373,10 +373,10 @@ describe('RA-291 Query an application', () => {
       // collected via the "Create work item" form).
       await workItems.openWorkItem(workItemId)
       expect(await detail.applicationDetailRowText('business-plan')).toContain(
-        '—'
+        '-'
       )
       expect(await detail.applicationDetailRowText('prn-tonnage')).toContain(
-        '—'
+        '-'
       )
       expect(
         await detail.applicationDetailRowText('sampling-inspection-plan')

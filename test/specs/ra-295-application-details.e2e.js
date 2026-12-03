@@ -226,7 +226,7 @@ describe('RA-295 application details on a single page', () => {
       const value = await detail
         .applicationDetailValue('site-address')
         .getText()
-      expect(value).not.toBe('—')
+      expect(value).not.toBe('-')
     })
 
     it('falls back to the registered address, matching the Additional information tab', async () => {

@@ -112,7 +112,7 @@ describe('RA-359 — terminal work items do not advertise a running SLA', () => 
       it('shows the em-dash fallback rather than a date', async () => {
         // U+2014 EM DASH — the case header's "no value" fallback. The retained
         // SlaDueDate is deliberately NOT rendered for a Cancelled item.
-        await expect(detail.caseHeaderField('dueOn')).toHaveText('—')
+        await expect(detail.caseHeaderField('dueOn')).toHaveText('-')
         expect(await detail.hasRealDueOn()).toBe(false)
       })
     })

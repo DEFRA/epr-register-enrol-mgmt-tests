@@ -21,7 +21,7 @@ import {
 } from '../support/update-overseas-site-api.js'
 import { formatUkHeaderDate } from '../support/uk-time.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 // What an ORS update shows for its charge and payment date: it is never paid
 // for (RA-782 AC4(a)). A hyphen, as on the Duly make page.
@@ -165,7 +165,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
         'Application type: Update approved ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,
         expect.stringMatching(/^Location: .+/),
         'Material: Plastic',

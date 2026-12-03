@@ -21,7 +21,7 @@ import { formatUkHeaderDate } from '../support/uk-time.js'
  * Submitted straight to management-be, as the operator backend does.
  */
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const ADD_ORS_TAB_KEYS = [
   'application-summary',
@@ -83,7 +83,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
         'Application type: Add registered ORS to accreditation',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         `Accreditation number: ${submission.payload.accreditationReference}`,
         'Material: Plastic',
         'Charge: £328.00',

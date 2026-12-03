@@ -1885,7 +1885,7 @@ class WorkItemDetailPage extends Page {
       return false
     }
     const text = (await this.caseHeaderFieldText('dueOn')).trim()
-    return text !== '' && text !== '—'
+    return text !== '' && text !== '-'
   }
 
   /**

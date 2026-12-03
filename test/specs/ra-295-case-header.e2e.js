@@ -121,7 +121,7 @@ describe('RA-295 case header on the work item detail page', () => {
           continue
         }
         const text = (await detail.caseHeaderFieldText(name)).trim()
-        if (text === '' || text === '—') {
+        if (text === '' || text === '-') {
           placeholders.push(`${name} ("${text}")`)
         }
       }
