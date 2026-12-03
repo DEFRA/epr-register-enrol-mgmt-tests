@@ -130,6 +130,19 @@ class DulyMakingPage extends StandardLifecyclePage {
     }
   }
 
+  /** RA-600: the card-paid variant's "all documents submitted" checkbox. */
+  documentsSubmittedCheckbox() {
+    return $('[data-testid="duly-making-documents-submitted"]')
+  }
+
+  async confirmDocumentsSubmitted() {
+    await this.documentsSubmittedCheckbox().click()
+  }
+
+  cardPaymentDate() {
+    return $('[data-testid="duly-making-card-payment-date"]')
+  }
+
   async submit() {
     await $(DULY_MAKING_SUBMIT_SELECTOR).click()
   }
