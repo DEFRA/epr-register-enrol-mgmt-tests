@@ -194,3 +194,38 @@ export async function listAddOverseasSiteWorkItems(organisationName) {
   )
   return body.items
 }
+
+/**
+ * RA-600. Record a GOV.UK Pay card payment on an add-ORS work item, as the
+ * operator backend does once GOV.UK Pay confirms one: `amountPence` is this
+ * work item's charge, `totalPaidPence` what was paid for the whole submission.
+ */
+export async function recordCardPayment(
+  workItemId,
+  {
+    amountPence = ADD_ORS_SITE_CHARGE_PENCE,
+    totalPaidPence,
+    paymentReference,
+    paidAt,
+    govUkPayPaymentId
+  }
+) {
+  const { body } = expectStatus(
+    await managementBeRequest(
+      'POST',
+      `/work-items/${workItemId}/card-payment`,
+      {
+        body: {
+          amountPence,
+          totalPaidPence,
+          paymentReference,
+          paidAt,
+          govUkPayPaymentId
+        }
+      }
+    ),
+    200,
+    `record a card payment on work item ${workItemId}`
+  )
+  return body
+}

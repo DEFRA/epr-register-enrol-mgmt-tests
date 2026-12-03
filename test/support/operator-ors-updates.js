@@ -52,10 +52,12 @@ export const IN_YEAR_UPDATE_ORGANISATION_ID = '50025'
 /** RA-659: a new registered ORS (support/operator-new-registered-ors.js). */
 export const NEW_REGISTERED_ORS_TYPE_ID = 'add-new-overseas-site'
 
+// RA-676: a withdrawal (withdraw-overseas-site) is an ORS change too.
 const ORS_CHANGE_TYPE_IDS = [
   'add-overseas-site',
   UPDATE_ORS_TYPE_ID,
-  NEW_REGISTERED_ORS_TYPE_ID
+  NEW_REGISTERED_ORS_TYPE_ID,
+  'withdraw-overseas-site'
 ]
 
 /**
@@ -270,12 +272,17 @@ function seededSites(application, seeded) {
   })
 }
 
-const GRANTED = 'ChangeRequestGranted'
+// The versions a grant writes: an add or an update (ChangeRequestGranted) and,
+// RA-676, a withdrawal (ChangeRequestWithdrawalGranted).
+const GRANTED_REASONS = [
+  'ChangeRequestGranted',
+  'ChangeRequestWithdrawalGranted'
+]
 const CURRENT_VALID_TO = new Date('9999-12-31T23:59:59.999Z')
 
 /**
  * Rolls a domain model entity (`filter` picks its versions) back to the
- * version before its first ChangeRequestGranted one: deletes that grant and
+ * version before its first grant one (ChangeRequestGranted or, RA-676, ChangeRequestWithdrawalGranted): deletes that grant and
  * every version after it (a version written on top of a grant carries the
  * grant's changes) and makes the version before current again. Returns how
  * many it deleted. Anything unexpected (a non-grant version on top of a
@@ -289,7 +296,7 @@ async function rollBackGrants(versions, filter, label, mismatches) {
   }
   let deleted = 0
   const [firstGrant] = await versions
-    .find({ ...filter, 'lastChange.reason': GRANTED })
+    .find({ ...filter, 'lastChange.reason': { $in: GRANTED_REASONS } })
     .sort({ version: 1 })
     .limit(1)
     .toArray()
@@ -298,7 +305,7 @@ async function rollBackGrants(versions, filter, label, mismatches) {
       .find({
         ...filter,
         version: { $gt: firstGrant.version },
-        'lastChange.reason': { $ne: GRANTED }
+        'lastChange.reason': { $nin: GRANTED_REASONS }
       })
       .toArray()
     for (const version of onTop) {
@@ -329,7 +336,7 @@ async function rollBackGrants(versions, filter, label, mismatches) {
   const current = await versions.find({ ...filter, isCurrent: true }).toArray()
   if (current.length !== 1) {
     mismatches.push(`${label} has ${current.length} current versions`)
-  } else if (current[0].lastChange?.reason === GRANTED) {
+  } else if (GRANTED_REASONS.includes(current[0].lastChange?.reason)) {
     mismatches.push(
       `${label} version ${current[0].version}, now current, is a grant`
     )
