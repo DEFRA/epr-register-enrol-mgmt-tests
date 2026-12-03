@@ -156,7 +156,7 @@ describe('RA-739 / RA-495 add-ORS Application summary', () => {
     expect(await textOf('interim-site-operation-code', interimSite)).toBe('R13')
   })
 
-  it('has the assignment panel, the Duly make action and Raise a query', async () => {
+  it('has the assignment panel, the Duly make action and Query', async () => {
     const panel = $('[data-testid="case-assignment-panel"]')
     await expect(panel).toExist()
     await expect(panel.$('[data-testid="self-assign-submit"]')).toHaveText(
@@ -166,13 +166,13 @@ describe('RA-739 / RA-495 add-ORS Application summary', () => {
     await expect(panel.$('[data-testid="unassign-link"]')).toExist()
 
     // RA-495: a Not started application offers Duly make (its own CTA, not
-    // a generic action). RA-698: Raise a query is also offered while
+    // a generic action). RA-698: Query is also offered while
     // submitted; no decision or other action is.
     await expect($('[data-testid="duly-make-cta"]')).toExist()
     await expect($('[data-testid="log-decision-cta"]')).not.toExist()
     await expect($('[data-testid="action-duly-make"]')).not.toExist()
-    await expect($('[data-testid="action-query"]')).toExist()
-    // No other action: Raise a query, by its own CTA, is the only one.
+    await expect($('[data-testid="action-query"]')).toHaveText('Query')
+    // No other action: Query, by its own CTA, is the only one.
     expect(await detail.workItemActionIds()).toEqual(['query'])
     await expect(detail.workItemActions()).not.toBeExisting()
   })

@@ -1812,19 +1812,19 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-698. The add-ORS detail page's "Raise a query" link (submitted, duly
+   * RA-698. The add-ORS detail page's "Query" link (submitted, duly
    * made and assessment states). It is rendered by the add-ORS template
    * itself, outside the generic actions panel, so `countActionsWithId` does
    * not see it.
    */
-  addOrsRaiseQueryCta() {
+  addOrsQueryCta() {
     return $(
       '[data-testid="add-overseas-site-query-cta"] [data-testid="action-query"]'
     )
   }
 
-  async hasAddOrsRaiseQueryCta() {
-    return this.addOrsRaiseQueryCta().isExisting()
+  async hasAddOrsQueryCta() {
+    return this.addOrsQueryCta().isExisting()
   }
 
   /** RA-698. The add-ORS "Continue review" button, shown while `updated`. */
@@ -2688,7 +2688,7 @@ class WorkItemDetailPage extends Page {
   /**
    * RA-698. The ids of every action control on the page except the assignment
    * panel's `sla-extend`, which is not an engine action. For add-ORS items the
-   * Raise a query and Continue review links are rendered by the add-ORS
+   * Query and Continue review links are rendered by the add-ORS
    * template outside the generic actions panel, so this is the page-wide list,
    * not `actionControlIds()`. Duplicates are preserved.
    */

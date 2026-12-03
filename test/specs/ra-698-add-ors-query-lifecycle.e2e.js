@@ -125,9 +125,9 @@ describe('RA-698 add-ORS query, response and duly make', () => {
       await detail.assertState('Queried')
     })
 
-    it('withdraws "Raise a query" so a second query cannot be raised', async () => {
+    it('withdraws "Query" so a second query cannot be raised', async () => {
       await workItems.openWorkItem(workItemId)
-      expect(await detail.hasAddOrsRaiseQueryCta()).toBe(false)
+      expect(await detail.hasAddOrsQueryCta()).toBe(false)
       await browser.url(`/work-items/${workItemId}/query`)
       await query.waitForDetailUrl(workItemId)
       await expect($('[data-testid="query-form"]')).not.toExist()
