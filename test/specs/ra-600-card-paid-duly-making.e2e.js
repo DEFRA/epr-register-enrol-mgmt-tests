@@ -18,7 +18,8 @@ const TYPE_ID = 'add-overseas-site'
  * sees and duly makes it as paid by card (Figma: Case Management service Duly
  * Make - Payment date, card payment received):
  *
- *  - the case header reads "Paid by card" and shows the date it was paid;
+ *  - the case header keeps the site's Charge and shows the date it was paid
+ *    (team decision, rather than Figma's "Paid by card");
  *  - the Duly make page shows the card payment, asks only for the documents
  *    to be confirmed and has no payment date to enter;
  *  - it refuses to duly make until the documents are confirmed, then duly
@@ -30,6 +31,7 @@ const TYPE_ID = 'add-overseas-site'
 describe('RA-600 card-paid duly making', () => {
   let submission
   let first
+  let second
   // Midday UTC two days ago: the same calendar day in London all year, so the
   // expected date never depends on when the spec runs.
   const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
@@ -47,7 +49,7 @@ describe('RA-600 card-paid duly making', () => {
       organisationNamePrefix: 'RA600 Card Paid Ltd',
       siteCount: 2
     })
-    ;[first] = submission.workItems
+    ;[first, second] = submission.workItems
     for (const workItem of submission.workItems) {
       await recordCardPayment(workItem.id, {
         totalPaidPence: ADD_ORS_SITE_CHARGE_PENCE * 2,
@@ -63,11 +65,20 @@ describe('RA-600 card-paid duly making', () => {
     await login.logout()
   })
 
-  it('shows the application as paid by card, on the date it was paid', async () => {
+  it('shows the charge and the date it was paid by card', async () => {
     await workItems.openWorkItem(first.id)
     await detail.assertState('Not started')
     expect((await detail.caseHeaderFieldText('charge')).trim()).toBe('£328.00')
-    expect(await detail.caseHeaderMeta()).toContain('Paid by card: £328.00')
+    expect(await detail.caseHeaderMeta()).toContain('Charge: £328.00')
+    expect((await detail.caseHeaderFieldText('paymentDate')).trim()).toBe(
+      formatUkHeaderDate(paidAt)
+    )
+  })
+
+  it('records the card payment on the other site in the submission too', async () => {
+    await workItems.openWorkItem(second.id)
+    await detail.assertState('Not started')
+    expect((await detail.caseHeaderFieldText('charge')).trim()).toBe('£328.00')
     expect((await detail.caseHeaderFieldText('paymentDate')).trim()).toBe(
       formatUkHeaderDate(paidAt)
     )
@@ -86,7 +97,9 @@ describe('RA-600 card-paid duly making', () => {
     expect((await dulyMaking.paymentReferenceText()).trim()).toBe(
       submission.payload.paymentReference
     )
-    await expect(dulyMaking.cardPaymentDate()).toBeDisplayed()
+    await expect(dulyMaking.cardPaymentDate()).toHaveText(
+      formatUkHeaderDate(paidAt)
+    )
     await expect(dulyMaking.documentsSubmittedCheckbox()).toBeExisting()
     await expect(dulyMaking.paymentDateGroup()).not.toBeExisting()
   })
