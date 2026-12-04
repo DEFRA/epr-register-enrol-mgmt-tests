@@ -10,6 +10,7 @@ import {
 } from '../support/standard-lifecycle-journey.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
+import { isoDate, slashDate, summaryDate } from '../support/dates.js'
 import {
   ROTTERDAM,
   describeIfMonorepoMongo,
@@ -21,19 +22,6 @@ import {
 } from '../support/operator-change-requests.js'
 
 const TYPE_ID = 'add-overseas-site'
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
-
-const pad = (n) => String(n).padStart(2, '0')
-
-/** `{ day, month, year }` as `YYYY-MM-DD`. */
-const isoDate = ({ day, month, year }) => `${year}-${pad(month)}-${pad(day)}`
-
-/** `{ day, month, year }` as the Change page and audit log write it. */
-const slashDate = ({ day, month, year }) => `${pad(day)}/${pad(month)}/${year}`
-
-/** `{ day, month, year }` as the Application summary writes it: `15 Jun 2026`. */
-const summaryDate = ({ day, month, year }) =>
-  `${pad(day)} ${MONTHS[month - 1]} ${year}`
 
 const REASON_LINES = [
   'Typed the wrong month.',
@@ -143,8 +131,7 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.waitForChangeValidFromUrl(change.id, TYPE_ID)
       await changeValidFrom.assertOnPage()
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
-        // RA-812: the RA-795 design's wording.
-        `The current effective date is ${slashDate(original)}`
+        `The current valid from date is ${slashDate(original)}`
       )
       expect(await changeValidFrom.readDate()).toEqual({
         day: '',
@@ -159,7 +146,7 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.setValidFromDate(corrected)
       await changeValidFrom.submit()
       await changeValidFrom.assertErrorSummary(
-        'Enter a reason for the effective date change'
+        'Enter a reason for the valid from date change'
       )
       expect(await changeValidFrom.readDate()).toEqual({
         day: String(corrected.day),
@@ -236,10 +223,6 @@ describe('RA-800 add-ORS change valid from date', () => {
       expect(banner).toContain('Updated')
       expect(banner).toContain(
         `Valid from date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
-      )
-      // RA-812 (the RA-795 design): the request is named under the text.
-      expect(await detail.flashBannerRequestIdText()).toBe(
-        `Request ID: ${change.applicationReference}`
       )
     })
 
@@ -342,15 +325,6 @@ describeIfMonorepoMongo(
       await detail.assertState('Granted')
       expect(await changeValidFrom.hasLink()).toBe(false)
       expect(await summaryValidFrom()).toBe(summaryDate(corrected))
-    })
-
-    // RA-812 (the RA-795 design): the Application Approval section.
-    it('shows the Application Approval section once granted', async () => {
-      expect(await detail.hasApprovalSummary()).toBe(true)
-      const summary = await detail.approvalSummary()
-      expect(summary.status).toBe('Granted')
-      expect(summary.approvedBy).not.toBe('')
-      expect(summary.date).toBe(summaryDate(corrected))
     })
 
     it('refuses the Change page once granted', async () => {

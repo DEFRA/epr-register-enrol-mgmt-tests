@@ -50,7 +50,7 @@ class ChangeValidFromPage extends StandardLifecyclePage {
     await expect($(SUBMIT_SELECTOR)).toBeDisplayed()
   }
 
-  /** RA-812 (the RA-795 design): "The current effective date is dd/mm/yyyy" */
+  /** "The current valid from date is dd/mm/yyyy" (RA-812: "valid to date"). */
   async currentValidFromText() {
     return $('[data-testid="change-valid-from-current"]').getText()
   }

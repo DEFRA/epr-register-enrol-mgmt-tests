@@ -56,7 +56,7 @@ function ukDate(date) {
  *            (free, no payment reference), duly made, approved with the
  *            effective date the caseworker enters, then applicant contact
  *            confirmed: the case closes as Granted, the item is Approved and
- *            valid from that date, the ORS is Registered (no longer
+ *            valid to that date (RA-812), the ORS is Registered (no longer
  *            Approved) and still listed, its interim sites are withdrawn,
  *            and it can be added again with its answers editable (Q9)
  *   add back ORS 001 is added again through the normal, charged add journey

@@ -20,9 +20,8 @@ const ukIsoDateOf = (instant) =>
     new Date(instant)
   )
 
-// RA-812 (the RA-795 design): an in-year change is a request.
 const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The request was ${outcome}. You now need to contact the applicant about the decision.`
+  `The application was ${outcome}. You now need to contact the applicant about the decision.`
 
 /**
  * While a determination awaits applicant contact, only Reassign, Unassign and
@@ -219,14 +218,13 @@ describe('RA-495 add-ORS determination', () => {
       await workItems.openWorkItem(approval.id)
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.stateTagText()).toBe('Approved')
-      expect(await detail.pendingContactBannerTitle()).toBe('Request approved')
-      expect(await detail.pendingContactBannerSentence()).toBe(
+      expect(await detail.pendingContactBannerTitle()).toBe(
+        'Application approved'
+      )
+      expect(await detail.pendingContactBannerText()).toBe(
         PENDING_BANNER_SENTENCE('approved')
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
-      expect(await detail.pendingContactRequestIdText()).toBe(
-        `Request ID: ${approval.applicationReference}`
-      )
     })
 
     it('offers only Reassign, Unassign and Confirm applicant contact', async () => {
@@ -268,8 +266,10 @@ describe('RA-495 add-ORS determination', () => {
       await workItems.openWorkItem(refusal.id)
       await detail.assertStateId('rejected-pending-contact')
       expect(await detail.stateTagText()).toBe('Refused')
-      expect(await detail.pendingContactBannerTitle()).toBe('Request refused')
-      expect(await detail.pendingContactBannerSentence()).toBe(
+      expect(await detail.pendingContactBannerTitle()).toBe(
+        'Application refused'
+      )
+      expect(await detail.pendingContactBannerText()).toBe(
         PENDING_BANNER_SENTENCE('refused')
       )
     })

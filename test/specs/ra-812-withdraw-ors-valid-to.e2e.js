@@ -1,4 +1,4 @@
-import { $, expect } from '@wdio/globals'
+import { expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
@@ -12,6 +12,13 @@ import {
   startAssessment
 } from '../support/standard-lifecycle-journey.js'
 import { getWorkItem } from '../support/decision-api.js'
+import {
+  dateBoxes,
+  isoDate,
+  slashDate,
+  summaryDate,
+  ukIsoDateOf
+} from '../support/dates.js'
 import {
   WITHDRAW_ORS_TYPE_ID,
   submitOrsWithdrawalRequest
@@ -28,19 +35,6 @@ import {
 import { submitOrsWithdrawalChangeRequest } from '../support/operator-ors-withdrawals.js'
 
 const TYPE_ID = WITHDRAW_ORS_TYPE_ID
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
-
-const pad = (n) => String(n).padStart(2, '0')
-
-/** `{ day, month, year }` as `YYYY-MM-DD`. */
-const isoDate = ({ day, month, year }) => `${year}-${pad(month)}-${pad(day)}`
-
-/** `{ day, month, year }` as the Change page and audit log write it. */
-const slashDate = ({ day, month, year }) => `${pad(day)}/${pad(month)}/${year}`
-
-/** `{ day, month, year }` as the Application summary writes it: `15 Jun 2026`. */
-const summaryDate = ({ day, month, year }) =>
-  `${pad(day)} ${MONTHS[month - 1]} ${year}`
 
 const REASON = 'RA-812 the operator asked for a later date.'
 
@@ -54,7 +48,12 @@ async function auditEntryText(action) {
 
 /** RA-812 AC11: the link sits first in the assignment panel. */
 async function linkText() {
-  return (await $('[data-testid="change-valid-from-link"]').getText()).trim()
+  return (await changeValidFrom.link().getText()).trim()
+}
+
+/** Who holds the case: the logged-in caseworker, once the assessment starts. */
+async function assigneeName() {
+  return (await detail.caseHeaderFieldText('assignedTo')).trim()
 }
 
 /**
@@ -76,6 +75,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
   let accreditationYear
   let original
   let corrected
+  let caseworker
 
   before(async () => {
     const request = await submitOrsWithdrawalRequest({
@@ -84,7 +84,9 @@ describe('RA-812 ORS withdrawal valid to date', () => {
     })
     ;[approval, refusal] = request.withdrawals.map((w) => w.workItem)
     accreditationYear = request.payload.accreditationYear
-    original = { day: 15, month: 9, year: accreditationYear }
+    // AC03: 1 January of the accreditation year is before the submission
+    // date whenever the run happens.
+    original = { day: 1, month: 1, year: accreditationYear }
     corrected = { day: 30, month: 9, year: accreditationYear }
 
     await login.login()
@@ -92,6 +94,8 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await dulyMake(item.id)
       await startAssessment(item.id)
     }
+    await workItems.openWorkItem(approval.id)
+    caseworker = await assigneeName()
   })
 
   after(async () => {
@@ -99,7 +103,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
   })
 
   describe('the determination (AC01-AC04)', () => {
-    it('asks for the "Valid to date", empty', async () => {
+    let stateBefore
+
+    it('asks for the "Valid to date", empty (AC02)', async () => {
+      stateBefore = (await getWorkItem(approval.id)).stateId
       await workItems.openWorkItem(approval.id)
       await detail.clickLogDecision()
       await decision.waitForDecisionUrl(approval.id, TYPE_ID)
@@ -114,18 +121,46 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       })
     })
 
-    it('goes straight on to Confirm applicant contact once approved', async () => {
-      await decision.setEffectiveDate({
-        day: String(original.day),
-        month: String(original.month),
-        year: String(original.year)
-      })
+    it('refuses an approval with no valid to date, recording nothing (AC01)', async () => {
+      await decision.submit()
+      await decision.assertErrorSummary('Enter the valid to date')
+      await decision.waitForDecisionUrl(approval.id, TYPE_ID)
+      expect((await getWorkItem(approval.id)).stateId).toBe(stateBefore)
+    })
+
+    it('refuses a date before 1 January of the accreditation year (AC03)', async () => {
+      await decision.selectOutcome('approved')
+      await decision.setEffectiveDate(
+        dateBoxes({ day: 31, month: 12, year: accreditationYear - 1 })
+      )
+      await decision.submit()
+      await decision.assertErrorSummary(
+        `Valid to date must be on or after 1 January ${accreditationYear}`
+      )
+      expect((await getWorkItem(approval.id)).stateId).toBe(stateBefore)
+    })
+
+    it('refuses a date after 31 December of the accreditation year (AC03)', async () => {
+      await decision.selectOutcome('approved')
+      await decision.setEffectiveDate(
+        dateBoxes({ day: 1, month: 1, year: accreditationYear + 1 })
+      )
+      await decision.submit()
+      await decision.assertErrorSummary(
+        `Valid to date must be on or before 31 December ${accreditationYear}`
+      )
+      expect((await getWorkItem(approval.id)).stateId).toBe(stateBefore)
+    })
+
+    it('accepts a date before the submission date and goes straight on to Confirm applicant contact (AC03, AC04)', async () => {
+      await decision.selectOutcome('approved')
+      await decision.setEffectiveDate(dateBoxes(original))
       await decision.submit()
       await confirmContact.waitForConfirmUrl(approval.id, TYPE_ID)
       await confirmContact.assertOnPage()
-      expect((await getWorkItem(approval.id)).payload.effectiveDate).toContain(
-        isoDate(original)
-      )
+      const { payload, submittedAt } = await getWorkItem(approval.id)
+      expect(payload.effectiveDate).toContain(isoDate(original))
+      expect(isoDate(original) <= ukIsoDateOf(submittedAt)).toBe(true)
     })
 
     it('Cancel there returns to the detail page, still awaiting contact', async () => {
@@ -165,11 +200,20 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await changeValidFrom.waitForChangeValidFromUrl(approval.id, TYPE_ID)
       await changeValidFrom.assertOnPage('Change valid to date')
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
-        `The current effective date is ${slashDate(original)}`
+        `The current valid to date is ${slashDate(original)}`
       )
       await changeValidFrom.setReason('A reason')
       await changeValidFrom.submit()
       await changeValidFrom.assertErrorSummary('Enter the valid to date')
+    })
+
+    it("asks for a reason in the valid to date's words", async () => {
+      await changeValidFrom.gotoFor(approval.id, TYPE_ID)
+      await changeValidFrom.setValidFromDate(corrected)
+      await changeValidFrom.submit()
+      await changeValidFrom.assertErrorSummary(
+        'Enter a reason for the valid to date change'
+      )
     })
 
     it('rejects a date outside the accreditation year', async () => {
@@ -208,7 +252,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
   })
 
   describe('Application history (AC08)', () => {
-    it('records the determination valid to date and the change', async () => {
+    it('records the determination valid to date and the change, with who changed it', async () => {
       await workItems.openWorkItem(approval.id)
       await detail.gotoAudit()
 
@@ -223,21 +267,49 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       )
       expect(change).toContain('Previous valid to date')
       expect(change).toContain('New valid to date')
+      expect(change).toContain('Changed by')
+      expect(change).toContain(caseworker)
       expect(change).toContain(REASON)
     })
   })
 
   describe('a refusal (AC09, AC10)', () => {
-    before(async () => {
-      await logDecision(refusal.id, 'refused')
+    it('hides the date once Refused is chosen (AC09)', async () => {
+      await workItems.openWorkItem(refusal.id)
+      await detail.clickLogDecision()
+      await decision.waitForDecisionUrl(refusal.id, TYPE_ID)
+      await decision.selectOutcome('approved')
+      expect(await decision.isEffectiveDateDisplayed()).toBe(true)
+      await decision.setEffectiveDate(dateBoxes(corrected))
+      await decision.selectOutcome('refused')
+      expect(await decision.isEffectiveDateDisplayed()).toBe(false)
     })
 
-    it('has no valid to date and no Change link', async () => {
-      await workItems.openWorkItem(refusal.id)
-      await detail.assertStateId('rejected-pending-contact')
+    it('lands on the detail page: "Request refused", with its Request ID', async () => {
+      await logDecision(refusal.id, 'refused')
       expect(await detail.pendingContactBannerTitle()).toBe('Request refused')
+      expect(await detail.pendingContactBannerSentence()).toBe(
+        'The request was refused. You now need to contact the applicant about the decision.'
+      )
+      expect(await detail.pendingContactRequestIdText()).toBe(
+        `Request ID: ${refusal.applicationReference}`
+      )
+    })
+
+    it('has no valid to date and no Change link (AC10)', async () => {
+      await detail.assertStateId('rejected-pending-contact')
       expect(await detail.validToRow()).toBeNull()
       expect(await changeValidFrom.hasLink()).toBe(false)
+    })
+
+    it('records the submission date, not a valid to date (AC10)', async () => {
+      const { payload, submittedAt } = await getWorkItem(refusal.id)
+      expect(payload.effectiveDate).toContain(ukIsoDateOf(submittedAt))
+    })
+
+    it('records the refusal in Application history', async () => {
+      await detail.gotoAudit()
+      await detail.assertAuditEntry('Determination made: Refused')
     })
   })
 })
@@ -247,7 +319,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
  * support/operator-ors-withdrawals.js): approved with one valid to date,
  * changed, then contact confirmed. The operator's item is valid to the
  * changed date, with no valid from date, and the granted case shows its
- * Application Approval section.
+ * Application Approval section, which then carries the date.
  */
 describeIfMonorepoMongo(
   'RA-812: a changed valid to date reaches the operator',
@@ -256,6 +328,7 @@ describeIfMonorepoMongo(
     let withdrawal
     let original
     let corrected
+    let caseworker
 
     async function reset() {
       await resetInYearUpdateOrganisation({
@@ -280,15 +353,13 @@ describeIfMonorepoMongo(
       await dulyMake(withdrawal.id)
       await waitForOrsUpdateItemStatus(withdrawal, 'DulyMade')
       await startAssessment(withdrawal.id)
+      await workItems.openWorkItem(withdrawal.id)
+      caseworker = await assigneeName()
       const { payload } = await getWorkItem(withdrawal.id)
       original = { day: 15, month: 9, year: payload.accreditationYear }
       corrected = { day: 30, month: 9, year: payload.accreditationYear }
       await logDecision(withdrawal.id, 'approved', {
-        effectiveDate: {
-          day: String(original.day),
-          month: String(original.month),
-          year: String(original.year)
-        }
+        effectiveDate: dateBoxes(original)
       })
     })
 
@@ -317,8 +388,10 @@ describeIfMonorepoMongo(
       expect(await detail.hasApprovalSummary()).toBe(true)
       const summary = await detail.approvalSummary()
       expect(summary.status).toBe('Granted')
-      expect(summary.approvedBy).not.toBe('')
+      expect(summary.approvedBy).toBe(caseworker)
       expect(summary.date).toBe(summaryDate(corrected))
+      // The section carries the date, so the separate row is gone.
+      expect(await detail.validToRow()).toBeNull()
     })
 
     it('the operator item is valid to the changed date, with no valid from date', async () => {
