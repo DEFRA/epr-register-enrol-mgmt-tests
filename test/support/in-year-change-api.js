@@ -109,14 +109,21 @@ export const ADD_ORS_SUBMITTED_BY = {
  * `sites[]`; `token` is the run-unique value its ids are built from, for a
  * caller that adds sites of its own (support/update-overseas-site-api.js). `suppliedFields` (RA-495) is each site's list of the fields
  * the operator answered on the request (e.g. `['coordinates']`); none by
- * default. `accreditationReference` (RA-755) is the accreditation the request
- * is for; by default one unique to the organisation number.
+ * default.
+ *
+ * Like the operator backend's (`BuildChangeRequestPayload` in
+ * epr-register-enrol-backend's HttpCaseWorkingApiAdapter.cs), the payload
+ * names the organisation, registration and accreditation the request is for:
+ * `operatorOrganisationId`, `registrationReference` and
+ * `accreditationReference`, by default ones unique to this request.
+ * `references` (RA-755) replaces any of them, for a spec that needs several
+ * requests for the same one.
  */
 export function buildAddOverseasSiteRequest({
   organisationNamePrefix,
   siteCount,
   suppliedFields = [],
-  accreditationReference
+  references = {}
 }) {
   const token = hex()
   const organisationName = uniqueOrganisationName(organisationNamePrefix)
@@ -132,13 +139,14 @@ export function buildAddOverseasSiteRequest({
     operatorOrgNumber,
     material: 'Plastic',
     accreditationYear: new Date().getUTCFullYear(),
-    accreditationReference:
-      accreditationReference ?? `A26EX${operatorOrgNumber}PL`,
+    registrationReference: `R26EX${operatorOrgNumber}PL`,
+    accreditationReference: `A26EX${operatorOrgNumber}PL`,
     wasteProcessingType: 'Exporter',
     chargePence: ADD_ORS_SITE_CHARGE_PENCE * siteCount,
     paymentReference: `PR/PK/EXP/${operatorOrgNumber}`,
     submittedBy: ADD_ORS_SUBMITTED_BY,
-    sites
+    sites,
+    ...references
   }
   return { payload, organisationName, operatorOrgNumber, sites, token }
 }
@@ -166,13 +174,13 @@ export async function submitAddOverseasSiteRequest({
   organisationNamePrefix,
   siteCount,
   suppliedFields,
-  accreditationReference
+  references
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
     siteCount,
     suppliedFields,
-    accreditationReference
+    references
   })
   const { body } = expectStatus(
     await postAddOverseasSiteRequest(request.payload),

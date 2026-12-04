@@ -65,18 +65,18 @@ function buildWithdrawalSite({ token, organisationName, number }) {
 
 /**
  * Build, without sending, one operator request withdrawing `withdrawalCount`
- * ORSs, as the operator backend sends it. `accreditationReference` (RA-755) is
- * as for `buildAddOverseasSiteRequest`.
+ * ORSs, as the operator backend sends it. `references` (RA-755) is as
+ * for `buildAddOverseasSiteRequest`.
  */
 export function buildOrsWithdrawalRequest({
   organisationNamePrefix,
   withdrawalCount = 1,
-  accreditationReference
+  references
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
     siteCount: 0,
-    accreditationReference
+    references
   })
   const { token, organisationName, operatorOrgNumber } = request
   const withdrawalSites = Array.from({ length: withdrawalCount }, (_, index) =>
@@ -110,12 +110,12 @@ export function buildOrsWithdrawalRequest({
 export async function submitOrsWithdrawalRequest({
   organisationNamePrefix,
   withdrawalCount = 1,
-  accreditationReference
+  references
 }) {
   const request = buildOrsWithdrawalRequest({
     organisationNamePrefix,
     withdrawalCount,
-    accreditationReference
+    references
   })
   const { body } = expectStatus(
     await managementBeRequest('POST', '/work-items', {
