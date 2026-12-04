@@ -220,7 +220,7 @@ describe('RA-495 add-ORS determination', () => {
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.stateTagText()).toBe('Approved')
       expect(await detail.pendingContactBannerTitle()).toBe('Request approved')
-      expect(await detail.pendingContactBannerText()).toBe(
+      expect(await detail.pendingContactBannerSentence()).toBe(
         PENDING_BANNER_SENTENCE('approved')
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
@@ -269,7 +269,7 @@ describe('RA-495 add-ORS determination', () => {
       await detail.assertStateId('rejected-pending-contact')
       expect(await detail.stateTagText()).toBe('Refused')
       expect(await detail.pendingContactBannerTitle()).toBe('Request refused')
-      expect(await detail.pendingContactBannerText()).toBe(
+      expect(await detail.pendingContactBannerSentence()).toBe(
         PENDING_BANNER_SENTENCE('refused')
       )
     })

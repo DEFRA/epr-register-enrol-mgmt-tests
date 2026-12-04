@@ -140,7 +140,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
     it('shows the request approved, with its Request ID', async () => {
       await workItems.openWorkItem(approval.id)
       expect(await detail.pendingContactBannerTitle()).toBe('Request approved')
-      expect(await detail.pendingContactBannerText()).toBe(
+      expect(await detail.pendingContactBannerSentence()).toBe(
         'The request was approved. You now need to contact the applicant about the decision.'
       )
       expect(await detail.pendingContactRequestIdText()).toBe(

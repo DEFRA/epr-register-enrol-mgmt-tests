@@ -248,7 +248,9 @@ class DecisionPage extends StandardLifecyclePage {
   /** RA-812. The date's legend: "Valid to date" on an ORS withdrawal. */
   async effectiveDateLabelText() {
     return (
-      await $('[data-testid="log-decision-effective-date"] legend').getText()
+      await $(
+        '[data-testid="log-decision-effective-date-group"] legend'
+      ).getText()
     ).trim()
   }
 

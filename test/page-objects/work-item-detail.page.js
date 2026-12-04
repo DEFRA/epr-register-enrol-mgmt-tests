@@ -571,6 +571,18 @@ class WorkItemDetailPage extends Page {
     )
   }
 
+  /**
+   * RA-812. The banner's sentence alone, whitespace-collapsed: without the
+   * "Accreditation ID" or "Request ID" lines under it.
+   */
+  async pendingContactBannerSentence() {
+    return squash(
+      await this.pendingContactBanner()
+        .$('.govuk-notification-banner__heading')
+        .getText()
+    )
+  }
+
   /** False for a refusal, whose banner carries no accreditation number. */
   async hasPendingContactAccreditationId() {
     return $(
