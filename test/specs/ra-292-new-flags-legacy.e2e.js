@@ -62,7 +62,7 @@ describe('RA-292: a pre-RA-292 work item still renders cleanly', () => {
   })
 
   it('renders no stray or half-built authority-to-issue contact', async () => {
-    // The authority-to-issue row is ungated and renders an em dash when there
+    // The authority-to-issue row is ungated and renders a hyphen when there
     // are no authorisers. What must NOT happen is an empty contact block: a
     // `{% for %}` over a missing `prns.authorisers` yields nothing, but a
     // template that renders one block unconditionally and fills it from

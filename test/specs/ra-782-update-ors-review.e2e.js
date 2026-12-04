@@ -126,11 +126,11 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
         workItems.tileField(workItem.id, 'application-site')
       ).toHaveText(`${site.siteName} (${site.orsId})`)
       await expect(workItems.tileField(workItem.id, 'request-type')).toHaveText(
-        'Request type: Update approved ORS'
+        'Application type: Update approved ORS'
       )
       await expect(
         workItems.tileField(request.add.workItem.id, 'request-type')
-      ).toHaveText('Request type: Add registered ORS to accreditation')
+      ).toHaveText('Application type: Add registered ORS to accreditation')
     })
   })
 

@@ -1930,7 +1930,7 @@ class WorkItemDetailPage extends Page {
    *
    * The regressions this exists to catch — "the deadline did not move at
    * all", "it moved to the backend's default target duration instead", "it
-   * came back as an em dash" — are all months or years wide, so a one-day
+   * came back as a hyphen" — are all months or years wide, so a one-day
    * allowance costs them nothing. Extracted from ra-295-case-header.e2e.js,
    * which had it inline, when RA-601 gave it a second and third caller.
    */

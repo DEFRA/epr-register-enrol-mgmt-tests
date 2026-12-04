@@ -99,7 +99,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         ).toHaveText(`${site.siteName} (${site.orsId})`)
         await expect(
           workItems.tileField(workItem.id, 'request-type')
-        ).toHaveText('Request type: Withdraw approved ORS')
+        ).toHaveText('Application type: Withdraw approved ORS')
       }
     })
   })

@@ -20,7 +20,7 @@ import { browser } from '@wdio/globals'
 
 import { expectStatus, operatorBackendRequest } from './backend-api.js'
 import { SIMULATED_DELIVERED_EMAIL } from './operator-backend-api.js'
-import { changesPath, storedItem } from './operator-journey-store.js'
+import { storedItem } from './operator-journey-store.js'
 import { IN_YEAR_UPDATE_ORGANISATION_ID } from './operator-ors-updates.js'
 
 /** 50025's ReEx registration id, as the dev seed's stub registry shapes it. */
@@ -56,21 +56,6 @@ export async function getRegistrationView() {
     await operatorBackendRequest('GET', registrationPath()),
     200,
     'GET the registration change requests view'
-  ).body
-}
-
-/**
- * The accreditation's ORSs, as the accredited operator's manage ORS page
- * lists them (it reads the accreditation-keyed view).
- */
-export async function getAccreditationView(applicationId) {
-  return expectStatus(
-    await operatorBackendRequest(
-      'GET',
-      changesPath(IN_YEAR_UPDATE_ORGANISATION_ID, applicationId)
-    ),
-    200,
-    `GET change requests for ${applicationId}`
   ).body
 }
 

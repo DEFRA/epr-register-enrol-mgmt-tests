@@ -2,6 +2,7 @@ import { $, browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
+import dulyMaking from '../page-objects/duly-making.page.js'
 import {
   confirmApplicantContact,
   dulyMake,
@@ -9,14 +10,17 @@ import {
   startAssessment
 } from '../support/standard-lifecycle-journey.js'
 import { getWorkItem } from '../support/decision-api.js'
-import { describeIfMonorepoMongo } from '../support/operator-journey-store.js'
 import {
+  describeIfMonorepoMongo,
+  getChangeRequests
+} from '../support/operator-journey-store.js'
+import {
+  IN_YEAR_UPDATE_ORGANISATION_ID,
   NEW_REGISTERED_ORS_TYPE_ID,
   findInYearUpdateAccreditation,
   resetInYearUpdateOrganisation
 } from '../support/operator-ors-updates.js'
 import {
-  getAccreditationView,
   getRegistrationView,
   newOrsDetails,
   submitNewRegisteredOrs,
@@ -61,6 +65,8 @@ describeIfMonorepoMongo(
   'RA-659: a new registered ORS from the operator journey, granted and refused',
   () => {
     let applicationId
+    // The granted ORS's id, which the refusal checks the registration view by.
+    let grantedOrsId
 
     async function reset() {
       await resetInYearUpdateOrganisation({ applicationId, sites: [] })
@@ -91,6 +97,7 @@ describeIfMonorepoMongo(
         newOrs = await submitNewRegisteredOrs(
           newOrsDetails('Lisbon Plastics Lda')
         )
+        grantedOrsId = newOrs.orsId
       })
 
       it('raises a New registered ORS work item with its own ORS id and no charge', async () => {
@@ -115,7 +122,7 @@ describeIfMonorepoMongo(
           newOrs.reference
         )
         await expect(workItems.tileField(newOrs.id, 'request-type')).toHaveText(
-          'Request type: New registered ORS'
+          'Application type: New registered ORS'
         )
         await expect(
           workItems.tileField(newOrs.id, 'application-site')
@@ -140,12 +147,47 @@ describeIfMonorepoMongo(
             `Payment date: ${NO_PAYMENT}`
           ])
         )
-        await expect(
-          $('[data-testid="requested-details-site-name"]')
-        ).toHaveText(newOrs.details.siteName)
-        await expect($('[data-testid="requested-details-ors-id"]')).toHaveText(
-          newOrs.orsId
-        )
+        const { details } = newOrs
+        const requested = {
+          'ors-id': newOrs.orsId,
+          'site-name': details.siteName,
+          location: [
+            details.addressLine1,
+            details.townOrCity,
+            details.stateOrRegion,
+            details.postcode,
+            details.country
+          ].join(', '),
+          coordinates: details.coordinates,
+          'contact-name': details.contactName,
+          'contact-email': details.contactEmail,
+          'contact-phone': details.contactPhone,
+          'recycling-operation': details.operationCodes.join(', ')
+        }
+        for (const [key, value] of Object.entries(requested)) {
+          await expect(
+            $(`[data-testid="requested-details-${key}"]`)
+          ).toHaveText(value)
+        }
+      })
+
+      it('RA-797 AC4(a) / RA-849: Duly make shows no charge, no payment date and the related application', async () => {
+        await workItems.openWorkItem(newOrs.id)
+        await detail.clickDulyMake()
+        await dulyMaking.assertOnPage()
+        await expect(dulyMaking.paymentDateGroup()).not.toExist()
+        expect(await dulyMaking.chargeAmountText()).toBe(NO_PAYMENT)
+        expect(await dulyMaking.paymentReferenceText()).toBe(NO_PAYMENT)
+        // RA-849: a type that is never charged shows '-', not '£0.00'.
+        expect(await dulyMaking.relatedRows()).toEqual([
+          {
+            reference: newOrs.reference,
+            site: `${newOrs.details.siteName} (${newOrs.orsId})`,
+            type: 'New registered ORS',
+            charge: NO_PAYMENT,
+            status: 'Not started'
+          }
+        ])
       })
 
       it('RA-797 AC4: duly making, with no payment date, reaches the operator journey', async () => {
@@ -156,8 +198,9 @@ describeIfMonorepoMongo(
       it('RA-797 AC5/AC6: approving then confirming contact grants it, valid from the grant date', async () => {
         await startAssessment(newOrs.id)
         await logDecision(newOrs.id, 'approved')
-        grantedOn = ukIsoDate(new Date())
         await confirmApplicantContact(newOrs.id)
+        // management-be dates the grant from when contact is confirmed.
+        grantedOn = ukIsoDate(new Date())
         await workItems.openWorkItem(newOrs.id)
         await detail.assertReadOnlyOutcomePanel('Granted')
         await detail.gotoAudit()
@@ -171,7 +214,10 @@ describeIfMonorepoMongo(
         // The accredited operator's manage ORS page lists the accreditation's
         // sites: the granted one is there, not selected, so Registered.
         const registered = siteWithOrsId(
-          await getAccreditationView(applicationId),
+          await getChangeRequests(
+            IN_YEAR_UPDATE_ORGANISATION_ID,
+            applicationId
+          ),
           newOrs.orsId
         )
         expect(registered).toBeDefined()
@@ -211,11 +257,24 @@ describeIfMonorepoMongo(
 
         await waitForNewOrsItemStatus(newOrs.itemId, 'Rejected')
         expect(
-          siteWithOrsId(await getAccreditationView(applicationId), newOrs.orsId)
+          siteWithOrsId(
+            await getChangeRequests(
+              IN_YEAR_UPDATE_ORGANISATION_ID,
+              applicationId
+            ),
+            newOrs.orsId
+          )
         ).toBeUndefined()
-        expect(
-          siteWithOrsId(await getRegistrationView(), newOrs.orsId)
-        ).toBeUndefined()
+        // The registration view lists the domain model's sites, which only a
+        // backend with DomainModel:DualWrite writes (the committed root stack
+        // leaves it off). Without it no granted ORS is listed either, so a
+        // refusal applied as a grant could not show: check it only when the
+        // granted ORS is there. The backend's
+        // ChangeRequestNewSiteGrantDualWriteTests cover it otherwise.
+        const registrationView = await getRegistrationView()
+        if (siteWithOrsId(registrationView, grantedOrsId)) {
+          expect(siteWithOrsId(registrationView, newOrs.orsId)).toBeUndefined()
+        }
       })
 
       it('added again, the site gets a new ORS id', async () => {
