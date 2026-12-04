@@ -143,7 +143,8 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.waitForChangeValidFromUrl(change.id, TYPE_ID)
       await changeValidFrom.assertOnPage()
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
-        `The current valid from date is ${slashDate(original)}`
+        // RA-812: the RA-795 design's wording.
+        `The current effective date is ${slashDate(original)}`
       )
       expect(await changeValidFrom.readDate()).toEqual({
         day: '',
@@ -158,7 +159,7 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.setValidFromDate(corrected)
       await changeValidFrom.submit()
       await changeValidFrom.assertErrorSummary(
-        'Enter a reason for the valid from date change'
+        'Enter a reason for the effective date change'
       )
       expect(await changeValidFrom.readDate()).toEqual({
         day: String(corrected.day),
@@ -235,6 +236,10 @@ describe('RA-800 add-ORS change valid from date', () => {
       expect(banner).toContain('Updated')
       expect(banner).toContain(
         `Valid from date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
+      )
+      // RA-812 (the RA-795 design): the request is named under the text.
+      expect(await detail.flashBannerRequestIdText()).toBe(
+        `Request ID: ${change.applicationReference}`
       )
     })
 
@@ -337,6 +342,15 @@ describeIfMonorepoMongo(
       await detail.assertState('Granted')
       expect(await changeValidFrom.hasLink()).toBe(false)
       expect(await summaryValidFrom()).toBe(summaryDate(corrected))
+    })
+
+    // RA-812 (the RA-795 design): the Application Approval section.
+    it('shows the Application Approval section once granted', async () => {
+      expect(await detail.hasApprovalSummary()).toBe(true)
+      const summary = await detail.approvalSummary()
+      expect(summary.status).toBe('Granted')
+      expect(summary.approvedBy).not.toBe('')
+      expect(summary.date).toBe(summaryDate(corrected))
     })
 
     it('refuses the Change page once granted', async () => {

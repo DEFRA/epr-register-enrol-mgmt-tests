@@ -173,7 +173,9 @@ describeIfMonorepoMongo(
 
         const { item, site } = await getOrsUpdateItem(withdrawal)
         expect(item.status).toBe('Approved')
-        expect(String(item.validFrom).slice(0, 10)).toBe(effective.iso)
+        // RA-812: a withdrawal is valid to the date, not from it.
+        expect(String(item.validTo).slice(0, 10)).toBe(effective.iso)
+        expect(item.validFrom ?? null).toBeNull()
         // AC03/AC04: off the accreditation from the effective date, and
         // Registered; it stays on the registration, with its answers kept.
         expect(site.accreditationStatus).toBe('Registered')

@@ -245,6 +245,22 @@ class DecisionPage extends StandardLifecyclePage {
     return this.effectiveDateGroup().isDisplayed()
   }
 
+  /** RA-812. The date's legend: "Valid to date" on an ORS withdrawal. */
+  async effectiveDateLabelText() {
+    return (
+      await $('[data-testid="log-decision-effective-date"] legend').getText()
+    ).trim()
+  }
+
+  /** RA-812 AC02. What the three boxes hold, as { day, month, year }. */
+  async readEffectiveDate() {
+    return {
+      day: await $('#effective-date-day').getValue(),
+      month: await $('#effective-date-month').getValue(),
+      year: await $('#effective-date-year').getValue()
+    }
+  }
+
   /** Fill the three boxes; `date` defaults to today's UK date. */
   async setEffectiveDate(date = todayInUk()) {
     await $('#effective-date-day').setValue(date.day)
@@ -361,6 +377,31 @@ class DecisionPage extends StandardLifecyclePage {
         timeoutMsg: `Expected to land on /work-items/${workItemId} after logging a decision`
       }
     )
+  }
+
+  /**
+   * RA-812 AC04. After a decision: the detail page, or (an ORS withdrawal's
+   * approval) the type's Confirm applicant contact page. Resolves to which,
+   * `'detail'` or `'confirm-contact'`.
+   */
+  async waitForDetailOrConfirmContactUrl(workItemId, { timeout = 10000 } = {}) {
+    let landed = null
+    await browser.waitUntil(
+      async () => {
+        const { pathname } = new URL(await browser.getUrl())
+        if (pathname === `/work-items/${workItemId}`) {
+          landed = 'detail'
+        } else if (pathname.endsWith(`/${workItemId}/confirm-contact`)) {
+          landed = 'confirm-contact'
+        }
+        return landed !== null
+      },
+      {
+        timeout,
+        timeoutMsg: `Expected to land on /work-items/${workItemId} or its Confirm applicant contact page after logging a decision`
+      }
+    )
+    return landed
   }
 
   async waitForDecisionUrl(workItemId, typeId = RE_ACCREDITATION) {

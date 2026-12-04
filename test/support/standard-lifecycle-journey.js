@@ -178,7 +178,13 @@ export async function logDecision(
     await decision.setNote(note)
   }
   await decision.submit()
-  await decision.waitForDetailUrl(workItemId)
+  // RA-812 AC04: an ORS withdrawal's approval goes straight on to Confirm
+  // applicant contact; every other decision returns to the detail page.
+  // Callers expect to be left on the detail page, so go back to it.
+  const landed = await decision.waitForDetailOrConfirmContactUrl(workItemId)
+  if (landed === 'confirm-contact') {
+    await workItems.openWorkItem(workItemId)
+  }
   await detail.assertStateId(outcomeStateId)
 }
 
