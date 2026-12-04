@@ -143,7 +143,7 @@ describe('RA-523 final — a queried duly-made item lands decision-ready', () =>
     // The precondition, asserted rather than assumed. If the item arrived here
     // already assigned, the query below would not be what took ownership; if
     // the clock were not already running, "the deadline is untouched" later
-    // would be satisfied by two em-dashes.
+    // would be satisfied by two hyphens.
     await workItems.openWorkItem(workItemId)
     await detail.assertStateId('duly-made')
     await detail.assertUnassigned()

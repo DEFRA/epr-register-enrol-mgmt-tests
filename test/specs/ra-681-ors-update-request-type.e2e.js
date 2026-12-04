@@ -56,7 +56,7 @@ describe('RA-681 ORS update request type', () => {
         const { id, site } = requests[scope]
 
         await expect(workItems.tileField(id, 'request-type')).toHaveText(
-          `Request type: Update ${scope} ORS`
+          `Application type: Update ${scope} ORS`
         )
         await expect(workItems.tileField(id, 'application-site')).toHaveText(
           `${site.siteName} (${site.orsId})`

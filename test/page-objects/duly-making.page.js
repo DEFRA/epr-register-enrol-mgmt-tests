@@ -219,16 +219,16 @@ class DulyMakingPage extends StandardLifecyclePage {
   }
 
   /**
-   * RA-495. The "Related change requests" section (add-ORS): every work item
-   * from the same submission, this one included. Absent for a one-site
-   * submission.
+   * RA-495. The "Related change applications" section (ORS changes): every
+   * work item from the same submission, this one included, a submission of
+   * one too (RA-659, 2026-12-03).
    */
   relatedSection() {
     return $('[data-testid="duly-making-related"]')
   }
 
   /**
-   * RA-495. Each related change request row as rendered:
+   * RA-495. Each related change application row as rendered:
    * `{ reference, site, type, charge, status }`.
    */
   async relatedRows() {

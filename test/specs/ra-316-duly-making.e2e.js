@@ -219,7 +219,7 @@ describe('RA-316 duly making', () => {
     it('AC05: starts the SLA clock', async () => {
       await workItems.openWorkItem(workItemId)
       // hasRealDueOn() rather than a presence check: the case-header field
-      // renders either way, showing an em dash when no clock has started,
+      // renders either way, showing a hyphen when no clock has started,
       // so presence alone would pass even if the clock never started.
       //
       // The date itself is not asserted here. The clock now runs from the

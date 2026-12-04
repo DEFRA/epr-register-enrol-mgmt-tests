@@ -144,7 +144,7 @@ export async function createDulyMadeWorkItem(fixture) {
  * RA-359 (part 2) fixture. The backend now reports `SlaState = "Cancelled"`
  * with `SlaRemaining = null` (the retained `SlaDueDate` notwithstanding), and
  * the frontend must stop advertising the due date: hidden on the list card,
- * an em dash in the case header.
+ * a hyphen in the case header.
  *
  * The item is withdrawn from `duly-made`, NOT from `submitted` as
  * `createWithdrawnWorkItem` above does: withdrawing straight from `submitted`
