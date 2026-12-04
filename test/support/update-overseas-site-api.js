@@ -154,16 +154,20 @@ function buildUpdateSite({ token, organisationName, number, selected }) {
  * RA-681. `selected` is every update site's flag: true (the default) for
  * approved ORSs, false for registered ones. Case Management labels each
  * update "Update approved ORS" or "Update registered ORS" from it.
+ *
+ * RA-755. `accreditationReference` is as for `buildAddOverseasSiteRequest`.
  */
 export function buildOrsUpdateRequest({
   organisationNamePrefix,
   addCount = 1,
   updateCount = 1,
-  selected = true
+  selected = true,
+  accreditationReference
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
-    siteCount: addCount
+    siteCount: addCount,
+    accreditationReference
   })
   const { token, organisationName, operatorOrgNumber } = request
   const addSites = request.sites.map((site) => ({
@@ -224,13 +228,15 @@ export async function submitOrsUpdateRequest({
   organisationNamePrefix,
   addCount = 1,
   updateCount = 1,
-  selected = true
+  selected = true,
+  accreditationReference
 }) {
   const request = buildOrsUpdateRequest({
     organisationNamePrefix,
     addCount,
     updateCount,
-    selected
+    selected,
+    accreditationReference
   })
   const { body } = expectStatus(
     await postOrsUpdateRequest(request),

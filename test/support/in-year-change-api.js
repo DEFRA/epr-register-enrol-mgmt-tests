@@ -109,12 +109,14 @@ export const ADD_ORS_SUBMITTED_BY = {
  * `sites[]`; `token` is the run-unique value its ids are built from, for a
  * caller that adds sites of its own (support/update-overseas-site-api.js). `suppliedFields` (RA-495) is each site's list of the fields
  * the operator answered on the request (e.g. `['coordinates']`); none by
- * default.
+ * default. `accreditationReference` (RA-755) is the accreditation the request
+ * is for; by default one unique to the organisation number.
  */
 export function buildAddOverseasSiteRequest({
   organisationNamePrefix,
   siteCount,
-  suppliedFields = []
+  suppliedFields = [],
+  accreditationReference
 }) {
   const token = hex()
   const organisationName = uniqueOrganisationName(organisationNamePrefix)
@@ -130,7 +132,8 @@ export function buildAddOverseasSiteRequest({
     operatorOrgNumber,
     material: 'Plastic',
     accreditationYear: new Date().getUTCFullYear(),
-    accreditationReference: `A26EX${operatorOrgNumber}PL`,
+    accreditationReference:
+      accreditationReference ?? `A26EX${operatorOrgNumber}PL`,
     wasteProcessingType: 'Exporter',
     chargePence: ADD_ORS_SITE_CHARGE_PENCE * siteCount,
     paymentReference: `PR/PK/EXP/${operatorOrgNumber}`,
@@ -162,12 +165,14 @@ export function postAddOverseasSiteRequest(payload) {
 export async function submitAddOverseasSiteRequest({
   organisationNamePrefix,
   siteCount,
-  suppliedFields
+  suppliedFields,
+  accreditationReference
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
     siteCount,
-    suppliedFields
+    suppliedFields,
+    accreditationReference
   })
   const { body } = expectStatus(
     await postAddOverseasSiteRequest(request.payload),
