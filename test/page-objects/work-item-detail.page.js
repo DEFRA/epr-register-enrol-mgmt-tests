@@ -571,11 +571,77 @@ class WorkItemDetailPage extends Page {
     )
   }
 
+  /**
+   * RA-812. The banner's sentence alone, whitespace-collapsed: without the
+   * "Accreditation ID" or "Request ID" lines under it.
+   */
+  async pendingContactBannerSentence() {
+    return squash(
+      await this.pendingContactBanner()
+        .$('.govuk-notification-banner__heading')
+        .getText()
+    )
+  }
+
   /** False for a refusal, whose banner carries no accreditation number. */
   async hasPendingContactAccreditationId() {
     return $(
       '[data-testid="standard-lifecycle-pending-contact-accreditation-id"]'
     ).isExisting()
+  }
+
+  /**
+   * RA-812 (the RA-795 design). "Request ID: {reference}" on the
+   * pending-contact banner of an in-year change (add-ORS, ORS withdrawal).
+   */
+  async pendingContactRequestIdText() {
+    return squash(
+      await $('[data-testid="standard-lifecycle-request-id"]').getText()
+    )
+  }
+
+  /** RA-812. "Request ID: {reference}" under the Updated flash banner's text. */
+  async flashBannerRequestIdText() {
+    return squash(
+      await $('[data-testid="work-item-flash-banner-request-id"]').getText()
+    )
+  }
+
+  /**
+   * RA-812 AC04, AC06. The Application Approval section of a granted in-year
+   * change: absent until it is granted.
+   */
+  async hasApprovalSummary() {
+    return $('[data-testid="approval-summary"]').isExisting()
+  }
+
+  /** RA-812. The section's rows: `{ status, approvedBy, date }`. */
+  async approvalSummary() {
+    const text = async (testId) =>
+      squash(await $(`[data-testid="${testId}"]`).getText())
+    return {
+      status: await text('approval-status'),
+      approvedBy: await text('approval-approved-by'),
+      date: await text('approval-date')
+    }
+  }
+
+  /**
+   * RA-812 AC06. The ORS withdrawal's "Valid to date" row on the Application
+   * summary, `{ label, value }`, or null while it has none (before approval,
+   * or refused).
+   */
+  async validToRow() {
+    const row = $('[data-testid="app-detail-row-valid-to"]')
+    if (!(await row.isExisting())) {
+      return null
+    }
+    return {
+      label: squash(await row.$('dt').getText()),
+      value: squash(
+        await $('[data-testid="app-detail-value-valid-to"]').getText()
+      )
+    }
   }
 
   /** The accreditation number minted at step 1, as the banner shows it. */

@@ -41,9 +41,40 @@ class ConfirmContactPage extends StandardLifecyclePage {
     return (await this.pageHeading.getText()).trim()
   }
 
-  /** "Application number: <ref>", the caption under the heading. */
+  /**
+   * "Application number: <ref>", the caption under the heading; "Request ID:
+   * <ref>" for a type on the RA-795 design (RA-812).
+   */
   async captionText() {
     return (await $('[data-testid="app-heading-caption"]').getText()).trim()
+  }
+
+  flashBanner() {
+    return $('[data-testid="confirm-contact-flash-banner"]')
+  }
+
+  /**
+   * RA-812: the one-time banner an approval brings when it comes straight
+   * here (`confirmContactAfterApproval`): its text, whitespace squashed, or
+   * null when there is none.
+   */
+  async flashBannerText() {
+    const banner = this.flashBanner()
+    if (!(await banner.isExisting())) {
+      return null
+    }
+    return (await banner.getText()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** RA-812: "Request ID: <ref>" under that banner's text. */
+  async flashBannerRequestIdText() {
+    return (
+      await $(
+        '[data-testid="confirm-contact-flash-banner-request-id"]'
+      ).getText()
+    )
+      .replace(/\s+/g, ' ')
+      .trim()
   }
 
   checkbox() {

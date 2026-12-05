@@ -56,7 +56,7 @@ function ukDate(date) {
  *            (free, no payment reference), duly made, approved with the
  *            effective date the caseworker enters, then applicant contact
  *            confirmed: the case closes as Granted, the item is Approved and
- *            valid from that date, the ORS is Registered (no longer
+ *            valid to that date (RA-812), the ORS is Registered (no longer
  *            Approved) and still listed, its interim sites are withdrawn,
  *            and it can be added again with its answers editable (Q9)
  *   add back ORS 001 is added again through the normal, charged add journey
@@ -173,7 +173,9 @@ describeIfMonorepoMongo(
 
         const { item, site } = await getOrsUpdateItem(withdrawal)
         expect(item.status).toBe('Approved')
-        expect(String(item.validFrom).slice(0, 10)).toBe(effective.iso)
+        // RA-812: a withdrawal is valid to the date, not from it.
+        expect(String(item.validTo).slice(0, 10)).toBe(effective.iso)
+        expect(item.validFrom ?? null).toBeNull()
         // AC03/AC04: off the accreditation from the effective date, and
         // Registered; it stays on the registration, with its answers kept.
         expect(site.accreditationStatus).toBe('Registered')
