@@ -137,7 +137,12 @@ describeIfMonorepoMongo(
         expect(workItem.payload.operatorOrganisationId).toBe(
           IN_YEAR_CHANGE_ORGANISATION_ID
         )
-        expect(workItem.payload.accreditationApplicationId).toBe(applicationId)
+        // RA-659: each site carries its own accreditation application id, as a
+        // submission may mix accreditation and registration-only items.
+        expect(workItem.payload.site.accreditationApplicationId).toBe(
+          applicationId
+        )
+        expect(workItem.payload.accreditationApplicationId).toBeUndefined()
         expect(await detail.isActiveTab('accreditationSummary')).toBe(true)
         await detail.assertState('Not started')
         await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
@@ -379,7 +384,9 @@ describeIfMonorepoMongo(
         siteCount: 1
       })
       request.payload.operatorOrganisationId = granted.operatorOrganisationId
-      request.payload.accreditationApplicationId = granted.operatorApplicationId
+      // RA-659: each site names its own accreditation application.
+      request.payload.sites[0].accreditationApplicationId =
+        granted.operatorApplicationId
       const { body } = expectStatus(
         await postAddOverseasSiteRequest(request.payload),
         201,

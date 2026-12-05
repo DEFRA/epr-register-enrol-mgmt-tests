@@ -330,7 +330,7 @@ describe('RA-291 Query an application', () => {
    * used to write a resubmitted section's value only into
    * payload.latestSections, which nothing — including this page — ever read
    * back, so the business plan / PRN tonnage / sampling plan rows kept
-   * showing the pre-query value (or "—") after the operator had answered the
+   * showing the pre-query value (or "-") after the operator had answered the
    * query. The first fix merged the resubmitted value onto its canonical
    * top-level payload field (e.g. payload.businessPlan), but keyed that merge
    * map by the kebab-case query-section key ("business-plan"). Real traffic
@@ -373,10 +373,10 @@ describe('RA-291 Query an application', () => {
       // collected via the "Create work item" form).
       await workItems.openWorkItem(workItemId)
       expect(await detail.applicationDetailRowText('business-plan')).toContain(
-        '—'
+        '-'
       )
       expect(await detail.applicationDetailRowText('prn-tonnage')).toContain(
-        '—'
+        '-'
       )
       expect(
         await detail.applicationDetailRowText('sampling-inspection-plan')

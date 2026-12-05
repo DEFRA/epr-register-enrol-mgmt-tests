@@ -47,10 +47,11 @@ describe('RA-698 combined ORS and BES query scope', () => {
       await login.logout()
     })
 
-    it('offers "Raise a query" on the add-ORS detail page', async () => {
+    it('offers "Query" on the add-ORS detail page', async () => {
       await workItems.openWorkItem(workItemId)
-      expect(await detail.hasAddOrsRaiseQueryCta()).toBe(true)
-      await detail.addOrsRaiseQueryCta().click()
+      expect(await detail.hasAddOrsQueryCta()).toBe(true)
+      await expect(detail.addOrsQueryCta()).toHaveText('Query')
+      await detail.addOrsQueryCta().click()
       await query.waitForQueryUrl(workItemId)
       await query.assertOnQueryPage()
     })

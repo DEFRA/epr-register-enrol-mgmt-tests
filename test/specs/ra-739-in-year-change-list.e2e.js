@@ -81,7 +81,7 @@ describe('RA-739 in-year change applications on the Applications list', () => {
           `${site.siteName} (${site.orsId})`
         )
         await expect(workItems.tileField(id, 'request-type')).toHaveText(
-          'Request type: Add registered ORS to accreditation'
+          'Application type: Add registered ORS to accreditation'
         )
         await expect(workItems.tileField(id, 'assigned-to')).toHaveText(
           'Unassigned'

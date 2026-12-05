@@ -28,7 +28,7 @@ import { formatUkHeaderDate, utcDateParts } from '../support/uk-time.js'
  * 2026-11-18). Duly making records no amount paid, so (RA-495, user
  * 2026-11-19) the charge is the amount owed, shown from submission, and the
  * payment date alone says whether it has been paid. An item with no charge
- * at all shows the em dash.
+ * at all shows the `-` no-value fallback.
  *
  * WHY THE PAYMENT DATE IS BACK-DATED. Duly making with today's date would
  * pass against a header that rendered "today" from the clock rather than the
@@ -155,8 +155,8 @@ describe('RA-493 Duly Made payment information on the case header', () => {
   describe('an application duly made without a recorded charge', () => {
     // Negative path: an item created with no `chargeAmountPence` has a
     // payment date once duly made but no charge to show. management-fe
-    // renders the em dash — it must NOT fall back to "Not received", which
-    // would contradict the payment date shown beside it.
+    // renders the `-` no-value fallback — it must NOT fall back to "Not
+    // received", which would contradict the payment date shown beside it.
     let workItemId
 
     before(async () => {
@@ -171,8 +171,8 @@ describe('RA-493 Duly Made payment information on the case header', () => {
       )
     })
 
-    it('shows the em dash for the charge rather than "Not received"', async () => {
-      await expect(detail.caseHeaderField('charge')).toHaveText('—')
+    it('shows the hyphen for the charge rather than "Not received"', async () => {
+      await expect(detail.caseHeaderField('charge')).toHaveText('-')
     })
   })
 })

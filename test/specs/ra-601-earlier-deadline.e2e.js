@@ -263,7 +263,7 @@ describe('RA-601 Change the determination deadline to an earlier date', () => {
       await detail.assertFlashBanner()
       await detail.waitForDueOnToChangeFrom(before)
       await detail.assertCaseHeaderDueOn(todaysDate)
-      // Still a real date, never the em dash that means "no SLA clock".
+      // Still a real date, never the hyphen that means "no SLA clock".
       expect(await detail.hasRealDueOn()).toBe(true)
       // RA-295 removed the On track / At risk / Breached tag from this page and
       // RA-611 does not bring it back.

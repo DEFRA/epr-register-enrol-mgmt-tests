@@ -1878,19 +1878,19 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-698. The add-ORS detail page's "Raise a query" link (submitted, duly
+   * RA-698. The add-ORS detail page's "Query" link (submitted, duly
    * made and assessment states). It is rendered by the add-ORS template
    * itself, outside the generic actions panel, so `countActionsWithId` does
    * not see it.
    */
-  addOrsRaiseQueryCta() {
+  addOrsQueryCta() {
     return $(
       '[data-testid="add-overseas-site-query-cta"] [data-testid="action-query"]'
     )
   }
 
-  async hasAddOrsRaiseQueryCta() {
-    return this.addOrsRaiseQueryCta().isExisting()
+  async hasAddOrsQueryCta() {
+    return this.addOrsQueryCta().isExisting()
   }
 
   /** RA-698. The add-ORS "Continue review" button, shown while `updated`. */
@@ -1963,20 +1963,20 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * Whether the header's "Due date" carries a real date rather than the em-dash
+   * Whether the header's "Due date" carries a real date rather than the `-`
    * "no value" fallback.
    *
    * RA-295 replaces the old SLA tracker badge with this absolute due date, so
    * this is what "the caseworker can see the SLA clock is running" looks like
    * after the redesign. Asserting the field merely EXISTS would not do — it is
-   * rendered either way, showing an em dash when no clock has started.
+   * rendered either way, showing a hyphen when no clock has started.
    */
   async hasRealDueOn() {
     if (!(await this.hasCaseHeaderField('dueOn'))) {
       return false
     }
     const text = (await this.caseHeaderFieldText('dueOn')).trim()
-    return text !== '' && text !== '—'
+    return text !== '' && text !== '-'
   }
 
   /**
@@ -1996,7 +1996,7 @@ class WorkItemDetailPage extends Page {
    *
    * The regressions this exists to catch — "the deadline did not move at
    * all", "it moved to the backend's default target duration instead", "it
-   * came back as an em dash" — are all months or years wide, so a one-day
+   * came back as a hyphen" — are all months or years wide, so a one-day
    * allowance costs them nothing. Extracted from ra-295-case-header.e2e.js,
    * which had it inline, when RA-601 gave it a second and third caller.
    */
@@ -2754,7 +2754,7 @@ class WorkItemDetailPage extends Page {
   /**
    * RA-698. The ids of every action control on the page except the assignment
    * panel's `sla-extend`, which is not an engine action. For add-ORS items the
-   * Raise a query and Continue review links are rendered by the add-ORS
+   * Query and Continue review links are rendered by the add-ORS
    * template outside the generic actions panel, so this is the page-wide list,
    * not `actionControlIds()`. Duplicates are preserved.
    */

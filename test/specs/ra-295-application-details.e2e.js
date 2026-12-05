@@ -202,9 +202,9 @@ describe('RA-295 application details on a single page', () => {
     // Bug: buildApplicationSummary's site-address row called
     // buildSiteAddressLines(payload) with no exporter fallback, so an
     // exporter (which has no siteAddress in re-ex — only reprocessors do)
-    // rendered an em dash here, even though the "Additional information" tab
-    // already got this right (RA-434's deriveSiteAddress). The fix
-    // consolidates both tabs onto the same fallback.
+    // rendered the `-` no-value fallback here, even though the "Additional
+    // information" tab already got this right (RA-434's deriveSiteAddress).
+    // The fix consolidates both tabs onto the same fallback.
     //
     // Uses RA-434's EXPORTER fixture (wasteProcessingType: exporter, no
     // siteAddress at all) — it is exactly the CM2 bug scenario, and the
@@ -221,12 +221,12 @@ describe('RA-295 application details on a single page', () => {
       await workItems.waitForDetailPage()
     })
 
-    it('shows the Location row rather than an em dash', async () => {
+    it('shows the Location row rather than a hyphen', async () => {
       expect(await detail.hasApplicationDetailRow('site-address')).toBe(true)
       const value = await detail
         .applicationDetailValue('site-address')
         .getText()
-      expect(value).not.toBe('—')
+      expect(value).not.toBe('-')
     })
 
     it('falls back to the registered address, matching the Additional information tab', async () => {

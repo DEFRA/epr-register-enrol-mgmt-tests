@@ -21,7 +21,7 @@ import {
 import { farFutureDeadline } from '../support/sla-extend-date.js'
 import { formatUkHeaderDate } from '../support/uk-time.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 // What an ORS withdrawal shows for its charge: it is never charged (AC4a).
 const NO_PAYMENT = '-'
@@ -99,7 +99,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         ).toHaveText(`${site.siteName} (${site.orsId})`)
         await expect(
           workItems.tileField(workItem.id, 'request-type')
-        ).toHaveText('Request type: Withdraw approved ORS')
+        ).toHaveText('Application type: Withdraw approved ORS')
       }
     })
   })
@@ -126,7 +126,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         'Application type: Withdraw approved ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,
         expect.stringMatching(/^Location: .+/),
         'Material: Plastic',
@@ -263,7 +263,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         dateAdded
       )
       expect((await detail.caseHeaderFieldText('dueOn')).trim()).not.toBe(
-        EM_DASH
+        NO_VALUE
       )
     })
 
