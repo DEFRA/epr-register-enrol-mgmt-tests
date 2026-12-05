@@ -163,11 +163,33 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect(isoDate(original) <= ukIsoDateOf(submittedAt)).toBe(true)
     })
 
+    it('Confirm applicant contact shows the request approved, with its Request ID', async () => {
+      const banner = await confirmContact.flashBannerText()
+      expect(banner).toContain('Request approved')
+      expect(banner).toContain(
+        'The request was approved. You now need to contact the applicant about the decision.'
+      )
+      expect(await confirmContact.flashBannerRequestIdText()).toBe(
+        `Request ID: ${approval.applicationReference}`
+      )
+      expect(await confirmContact.captionText()).toBe(
+        `Request ID: ${approval.applicationReference}`
+      )
+    })
+
     it('Cancel there returns to the detail page, still awaiting contact', async () => {
       await confirmContact.cancel()
       await confirmContact.waitForDetailUrl(approval.id)
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
+    })
+
+    it('the banner shows once: Confirm applicant contact from the detail page has none', async () => {
+      await detail.clickConfirmApplicantContact()
+      await confirmContact.waitForConfirmUrl(approval.id, TYPE_ID)
+      expect(await confirmContact.flashBannerText()).toBeNull()
+      await confirmContact.cancel()
+      await confirmContact.waitForDetailUrl(approval.id)
     })
   })
 
@@ -283,6 +305,16 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await decision.setEffectiveDate(dateBoxes(corrected))
       await decision.selectOutcome('refused')
       expect(await decision.isEffectiveDateDisplayed()).toBe(false)
+    })
+
+    it('clears the date typed before Refused was chosen (AC09)', async () => {
+      await decision.selectOutcome('approved')
+      expect(await decision.isEffectiveDateDisplayed()).toBe(true)
+      expect(await decision.readEffectiveDate()).toEqual({
+        day: '',
+        month: '',
+        year: ''
+      })
     })
 
     it('lands on the detail page: "Request refused", with its Request ID', async () => {
