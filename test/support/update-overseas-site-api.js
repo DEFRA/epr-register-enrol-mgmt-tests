@@ -55,6 +55,33 @@ const interimDetails = ({ siteId, siteNumber, isNewSite, ...details }) =>
   details
 
 /**
+ * RA-683: a registered ORS's update can change every detail, so its previous and
+ * proposed hold the country, state or region, postcode, coordinates and recycling
+ * operations too, and it has no BES evidence or rejected loads arrangement.
+ */
+function registeredUpdate({ details, siteName }) {
+  const { repatriatedLoads, ...rest } = details
+  const previous = {
+    ...rest,
+    country: 'Poland',
+    coordinates: '54.3520, 18.6466',
+    operationCodes: ['R3']
+  }
+  return {
+    previous,
+    proposed: {
+      ...previous,
+      siteName: `${siteName} Renamed`,
+      stateOrRegion: 'Pomerania',
+      postcode: '80-001',
+      country: 'Germany',
+      coordinates: '52.5200, 13.4050',
+      operationCodes: ['R3', 'R4']
+    }
+  }
+}
+
+/**
  * One update site: an approved ORS whose name changes, with two interim
  * sites (the first changed, the second removed) and one added, and one BES
  * file added to the one it holds. `number` keeps the ids unique across the
@@ -110,32 +137,39 @@ function buildUpdateSite({ token, organisationName, number, selected }) {
     besEvidence: { files: [besFile('held')] },
     addedBesEvidence: { files: [besFile('new')] },
     chargePence: 0,
-    previous: details,
-    proposed: { ...details, siteName: `${siteName} Renamed` },
-    interimSiteChanges: [
-      {
-        changeId: `e2e-change-${token}-${number}-1`,
-        action: 'change',
-        interimSiteId: changed.siteId,
-        previous: interimDetails(changed),
-        proposed: {
-          ...interimDetails(changed),
-          siteName: 'Gdynia Port Hub',
-          contactName: 'Marta Kowalska'
-        }
-      },
-      {
-        changeId: `e2e-change-${token}-${number}-2`,
-        action: 'remove',
-        interimSiteId: removed.siteId,
-        previous: interimDetails(removed)
-      },
-      {
-        changeId: `e2e-change-${token}-${number}-3`,
-        action: 'add',
-        proposed: added
-      }
-    ]
+    ...(selected === false
+      ? registeredUpdate({ details, siteName })
+      : {
+          previous: details,
+          proposed: { ...details, siteName: `${siteName} Renamed` }
+        }),
+    interimSiteChanges:
+      selected === false
+        ? []
+        : [
+            {
+              changeId: `e2e-change-${token}-${number}-1`,
+              action: 'change',
+              interimSiteId: changed.siteId,
+              previous: interimDetails(changed),
+              proposed: {
+                ...interimDetails(changed),
+                siteName: 'Gdynia Port Hub',
+                contactName: 'Marta Kowalska'
+              }
+            },
+            {
+              changeId: `e2e-change-${token}-${number}-2`,
+              action: 'remove',
+              interimSiteId: removed.siteId,
+              previous: interimDetails(removed)
+            },
+            {
+              changeId: `e2e-change-${token}-${number}-3`,
+              action: 'add',
+              proposed: added
+            }
+          ]
   }
 }
 
