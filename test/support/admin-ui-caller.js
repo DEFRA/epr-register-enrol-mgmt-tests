@@ -10,9 +10,23 @@ import {
 import { getWorkItem } from './decision-api.js'
 
 /**
- * RA-751, RA-752. Helpers for the specs that play the Admin UI, management-be's
- * read-only caller (see backend-api.js).
+ * RA-751, RA-752, RA-755. Helpers for the specs that play the Admin UI,
+ * management-be's read-only caller (see backend-api.js).
  */
+
+/** The body of the Admin UI's `GET path`, which must answer 200. */
+export async function adminUiGet(path, options) {
+  const { body } = expectStatus(
+    await adminUiRequest('GET', path, options),
+    200,
+    `Admin UI GET ${path}`
+  )
+  return body
+}
+
+/** The body of the Admin UI's `GET /work-items` with the query `params`. */
+export const adminUiSearch = (params, options) =>
+  adminUiGet(`/work-items?${new URLSearchParams(params)}`, options)
 
 /**
  * `describe` the Admin UI block `title` where the run may play the Admin UI,
