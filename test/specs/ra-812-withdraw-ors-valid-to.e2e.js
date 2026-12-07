@@ -38,6 +38,9 @@ const TYPE_ID = WITHDRAW_ORS_TYPE_ID
 
 const REASON = 'RA-812 the operator asked for a later date.'
 
+/** The date and time on an audit entry, e.g. "— 7 December 2026 at 9:05am". */
+const AUDIT_WHEN = /— \d{1,2} [A-Z][a-z]+ \d{4} at \d{1,2}:\d{2}(am|pm)/
+
 /** The text of the first `action` audit entry, with its details expanded. */
 async function auditEntryText(action) {
   await detail.expandAllAuditEntryDetails()
@@ -281,6 +284,8 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       const determination = await auditEntryText('determination-made')
       expect(determination).toContain('Valid to date')
       expect(determination).toContain(slashDate(original))
+      expect(determination).toContain(`${caseworker} — `)
+      expect(determination).toMatch(AUDIT_WHEN)
 
       const change = await auditEntryText('valid-from-changed')
       expect(change).toContain('Valid to date changed')
@@ -341,7 +346,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
 
     it('records the refusal in Application history', async () => {
       await detail.gotoAudit()
-      await detail.assertAuditEntry('Determination made: Refused')
+      const determination = await auditEntryText('determination-made')
+      expect(determination).toContain('Determination made: Refused')
+      expect(determination).toContain(`${caseworker} — `)
+      expect(determination).toMatch(AUDIT_WHEN)
     })
   })
 })
