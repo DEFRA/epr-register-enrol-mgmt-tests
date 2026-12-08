@@ -1,4 +1,4 @@
-import { browser, expect } from '@wdio/globals'
+import { $, browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
@@ -178,6 +178,28 @@ describeIfMonorepoMongo(
           (s) => !s.removedAt
         )
         expect(interimSites.map((s) => s.siteName)).toEqual([interim.siteName])
+      })
+
+      it('the Granted case shows its interim site with the number the grant gave it', async () => {
+        const approved = await operatorSite(newOrs.orsId)
+        const [granted] = (approved.site.interimSites ?? []).filter(
+          (s) => !s.removedAt
+        )
+        expect(granted.siteNumber).toMatch(/^\d{3}$/)
+        const workItem = await getWorkItem(newOrs.id)
+        expect(
+          workItem.payload.site.interimSiteChanges.map(
+            (c) => c.interimSiteNumber
+          )
+        ).toEqual([granted.siteNumber])
+
+        await workItems.openWorkItem(newOrs.id)
+        const card = $('[data-testid="interim-sites"]').$(
+          '[data-testid="interim-site"]'
+        )
+        await expect(
+          card.$('[data-testid="interim-site-site-number"]')
+        ).toHaveText(granted.siteNumber)
       })
     })
 
