@@ -35,13 +35,7 @@ describeIfMonorepoMongo(
     let rotterdam
     let delhi
 
-    const reset = async () => {
-      await resetInYearChangeOrganisation({ siteId: ROTTERDAM.siteId })
-      await resetInYearChangeOrganisation({
-        siteId: DELHI.siteId,
-        pristine: DELHI.pristine
-      })
-    }
+    const reset = () => resetInYearChangeOrganisation()
 
     /** The row the tab shows for a work item. */
     const rowFor = (workItem) => ({

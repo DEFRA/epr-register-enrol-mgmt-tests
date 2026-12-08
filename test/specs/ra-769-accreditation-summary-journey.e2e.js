@@ -99,10 +99,7 @@ describeIfMonorepoMongo(
         // Not the monorepo's root stack: no seeded in-year change accreditation.
         this.skip()
       }
-      await resetInYearChangeOrganisation({
-        siteId: DELHI.siteId,
-        pristine: DELHI.pristine
-      })
+      await resetInYearChangeOrganisation()
       accreditation = await getOperatorApplication(
         IN_YEAR_CHANGE_ORGANISATION_ID,
         applicationId
@@ -112,10 +109,7 @@ describeIfMonorepoMongo(
 
     after(async () => {
       if (applicationId) {
-        await resetInYearChangeOrganisation({
-          siteId: DELHI.siteId,
-          pristine: DELHI.pristine
-        })
+        await resetInYearChangeOrganisation()
         await login.logout()
       }
     })

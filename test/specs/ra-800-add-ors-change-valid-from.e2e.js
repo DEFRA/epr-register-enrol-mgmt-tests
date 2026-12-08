@@ -299,7 +299,7 @@ describeIfMonorepoMongo(
         // Not the monorepo's root stack: no seeded in-year change accreditation.
         this.skip()
       }
-      await resetInYearChangeOrganisation({ siteId: site.siteId })
+      await resetInYearChangeOrganisation()
       await login.login()
 
       request = await submitAddOverseasSiteChangeRequest({
@@ -316,7 +316,7 @@ describeIfMonorepoMongo(
 
     after(async () => {
       if (applicationId) {
-        await resetInYearChangeOrganisation({ siteId: site.siteId })
+        await resetInYearChangeOrganisation()
         await login.logout()
       }
     })

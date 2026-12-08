@@ -36,9 +36,11 @@ import {
   FINAL_ITEM_STATUSES,
   OPERATOR_DATABASE,
   changesPath as organisationChangesPath,
+  checkAccreditedSitesAgree,
   deleteChangeRequests,
   findSeededAccreditation,
   getChangeRequests as getOrganisationChangeRequests,
+  rollBackGrants,
   storedItem as storedOrganisationItem,
   withMongo
 } from './operator-journey-store.js'
@@ -64,7 +66,7 @@ export const ROTTERDAM = { siteId: 901914, orsId: '009' }
  * about conditions of export, which only steel and aluminium answer. Granting
  * it writes all of those onto the site (and locks them), so a rerun needs them
  * taken off again: `pristine` is the seeded state that
- * resetInYearChangeOrganisation({ site }) puts back.
+ * resetInYearChangeOrganisation puts back.
  */
 export const DELHI = {
   siteId: 901911,
@@ -99,44 +101,112 @@ export const findInYearChangeAccreditation = () =>
   findSeededAccreditation(IN_YEAR_CHANGE_ORGANISATION_ID)
 
 /**
- * Deletes 50019's change requests, the add-ORS work items case management
- * raised for them and the submissions those came in, and puts `siteId` back
- * to registered only on the accreditation application, as the seed leaves
- * it. Only the legacy application, which the pages and the grant read: with
- * dual-write on (as on the root stack) the domain model keeps the grant
- * (epr-register-enrol-bnb.29).
- *
- * RA-769: a site that was not seeded complete (DELHI) also has the answers
- * and BES evidence a grant wrote taken off again: pass its `pristine` values.
+ * The ORSs the dev seed leaves registered only on 50019's accreditation,
+ * which a grant accredits, with each one's `pristine` seeded answers that a
+ * grant may have written over (the fe-tests @monorepo specs grant Lyon and
+ * Izmir).
  */
-export async function resetInYearChangeOrganisation({ siteId, pristine = {} }) {
+const REGISTERED_ONLY_SITES = [
+  { siteId: 901910, orsId: '005', pristine: {} },
+  ROTTERDAM,
+  DELHI,
+  {
+    siteId: 901912,
+    orsId: '007',
+    pristine: { operationCodes: [], conditionsOfExport: null }
+  }
+]
+const REGISTERED_ONLY_ORS_IDS = REGISTERED_ONLY_SITES.map((site) => site.orsId)
+
+/**
+ * Deletes 50019's change requests, the add-ORS work items case management
+ * raised for them and the submissions those came in, and puts every ORS the
+ * seed leaves registered only (Lyon 005, Delhi 006, Izmir 007, Rotterdam 009)
+ * back as the seed leaves it: on the accreditation applications, registered
+ * only, with any answers and BES evidence a grant wrote taken off again
+ * (RA-769: DELHI's `pristine`), and, when dual-write is on (as on the root
+ * stack), in the domain model, by rolling those ORSs' versions and the
+ * Accreditation's back to before the first grant
+ * (epr-register-enrol-bnb.29). The Accreditation holds every ORS's grant, so
+ * all of them are put back together, and the application and the model
+ * agree again. Anything unexpected in the model, or any of those ORSs the two
+ * still disagree on, is returned as `mismatches` and said in the run log.
+ */
+export async function resetInYearChangeOrganisation() {
   const organisationId = IN_YEAR_CHANGE_ORGANISATION_ID
-  const pristineSet = Object.fromEntries(
-    Object.entries(pristine).map(([field, value]) => [
-      `overseasSites.sites.$[site].${field}`,
-      value
-    ])
-  )
   return withMongo(async (client) => {
+    const operator = client.db(OPERATOR_DATABASE)
     const deleted = await deleteChangeRequests(client, organisationId, [
       TYPE_ID
     ])
-    const applications = await client
-      .db(OPERATOR_DATABASE)
-      .collection('accreditationApplications')
-      .updateMany(
-        { organisationId, 'overseasSites.sites.siteId': siteId },
-        {
-          $set: {
-            'overseasSites.sites.$[site].selected': false,
-            ...pristineSet
-          },
-          $unset: { 'overseasSites.sites.$[site].validFrom': '' }
-        },
-        { arrayFilters: [{ 'site.siteId': siteId }] }
+    const applications = operator.collection('accreditationApplications')
+    let applicationsChanged = 0
+    for (const { siteId, pristine = {} } of REGISTERED_ONLY_SITES) {
+      const pristineSet = Object.fromEntries(
+        Object.entries(pristine).map(([field, value]) => [
+          `overseasSites.sites.$[site].${field}`,
+          value
+        ])
       )
+      applicationsChanged += (
+        await applications.updateMany(
+          { organisationId, 'overseasSites.sites.siteId': siteId },
+          {
+            $set: {
+              'overseasSites.sites.$[site].selected': false,
+              ...pristineSet
+            },
+            $unset: { 'overseasSites.sites.$[site].validFrom': '' }
+          },
+          { arrayFilters: [{ 'site.siteId': siteId }] }
+        )
+      ).modifiedCount
+    }
 
-    return { ...deleted, applications: applications.modifiedCount }
+    const mismatches = []
+    let orsVersions = 0
+    let accreditationVersions = 0
+    const migrated = await applications
+      .find({ organisationId, accreditationEntityId: { $exists: true } })
+      .toArray()
+    for (const application of migrated) {
+      if (application.registrationEntityId) {
+        for (const orsId of REGISTERED_ONLY_ORS_IDS) {
+          orsVersions += await rollBackGrants(
+            operator.collection('overseasSiteVersions'),
+            { registrationId: application.registrationEntityId, orsId },
+            `ORS ${orsId}`,
+            mismatches
+          )
+        }
+      }
+      accreditationVersions += await rollBackGrants(
+        operator.collection('accreditationVersions'),
+        { entityId: application.accreditationEntityId },
+        'Accreditation',
+        mismatches
+      )
+      await checkAccreditedSitesAgree(
+        operator,
+        application._id,
+        REGISTERED_ONLY_ORS_IDS,
+        mismatches
+      )
+    }
+    if (mismatches.length > 0) {
+      // eslint-disable-next-line no-console -- say in the run log what the reset could not put right
+      console.warn(
+        `resetInYearChangeOrganisation: ${mismatches.length} domain model mismatch(es):\n  ${mismatches.join('\n  ')}`
+      )
+    }
+
+    return {
+      ...deleted,
+      applications: applicationsChanged,
+      orsVersions,
+      accreditationVersions,
+      mismatches
+    }
   })
 }
 
