@@ -89,7 +89,10 @@ describe('RA-133 approval generates accreditation id, start date and year', () =
 
     // RA-527: the determination is step 1; Granted needs step 2. Task 007:
     // step 1 stamps only the number, so only its row shows until then.
-    expect(await detail.decisionMetadataRowKeys()).toEqual(['Accreditation ID'])
+    expect(await detail.decisionMetadataRowKeys()).toEqual([
+      'Valid from date',
+      'Accreditation ID'
+    ])
 
     // RA-690: step 1 asked the operator backend for the number. RA-763: it
     // must be last year's accreditation number, kept at seed, with the
@@ -151,6 +154,7 @@ describe('RA-133 approval generates accreditation id, start date and year', () =
     await detail.assertApprovalPanelVisible()
     // Step 2 stamps the start date and year: all three rows now show.
     expect(await detail.decisionMetadataRowKeys()).toEqual([
+      'Valid from date',
       'Accreditation ID',
       'Accreditation start date',
       'Accreditation year'
