@@ -183,8 +183,8 @@ describe('RA-133 approval generates accreditation id, start date and year', () =
     // mis-serialised DateOnly previously produced.
     expect(startDate).not.toEqual(expect.stringContaining('[object Object]'))
     expect(startDate).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/)
-    // The formatted start date year must agree with the issued year.
-    expect(startDate.endsWith(year)).toBe(true)
+    // RA-854: the start date is the valid from date, in the application's own
+    // year, which can differ from the configured year shown as issued.
 
     await login.logout()
   })

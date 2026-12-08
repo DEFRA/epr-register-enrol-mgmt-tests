@@ -164,11 +164,14 @@ export async function logDecision(
   await decision.assertOnPage()
   const expectedLanding = landingAfterDecision(await currentTypeId(), outcome)
   await decision.selectOutcome(outcome)
-  // RA-495 AC6: an add-ORS approval needs its effective date ({ day, month,
-  // year }); today, the default, is never before the submission date.
-  // Re-accreditation's page has no such field.
+  // RA-495 AC6: an approval needs its effective date ({ day, month, year }).
+  // RA-854: re-accreditation's starts filled in, so that default is kept unless
+  // the caller names a date; add-ORS starts empty and takes today.
   if (outcome === 'approved' && (await decision.hasEffectiveDate())) {
-    await decision.setEffectiveDate(effectiveDate)
+    const { day } = await decision.readEffectiveDate()
+    if (effectiveDate || !day) {
+      await decision.setEffectiveDate(effectiveDate)
+    }
   }
   // The note is OPTIONAL and most callers omit it — they only want the item
   // parked in a decided state. RA-203 is the spec that cares, and it passes
