@@ -18,9 +18,8 @@
  * `resetInYearUpdateOrganisation` deletes 50025's change requests (and the
  * work items and submissions they raised) and puts ORSs 001 and 002 back as
  * the seed leaves them, on the accreditation application. When dual-write is
- * on (it is off on the committed root stack; only a local compose override
- * turns it on, and then the first write migrates the application), it also
- * rolls the domain model's versions of those ORSs and of the Accreditation
+ * on (as on the root stack; the first write migrates the application), it
+ * also rolls the domain model's versions of those ORSs and of the Accreditation
  * back to before the first grant. The seed's copy is kept here, rather than a
  * snapshot taken before the spec, so a run killed before its `after` hook is
  * still put right by the next; keep it in step with the seed. That needs the

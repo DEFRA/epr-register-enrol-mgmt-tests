@@ -51,7 +51,8 @@ const siteWithOrsId = (view, orsId) =>
  *            approved, then applicant contact confirmed: the case closes as
  *            Granted, the item is Approved, valid from the grant date, and
  *            the operator's manage ORS page lists the site as Registered,
- *            with no Valid from (bnb.22: it is registered only)
+ *            with no Valid from (bnb.22: it is registered only), as does
+ *            the registration view (bnb.23)
  *   refusal  duly made, refused and applicant contact confirmed: the case
  *            closes as Refused, the item is Rejected and the site is on no
  *            list; added again, it gets a new ORS id
@@ -229,9 +230,22 @@ describeIfMonorepoMongo(
         // bnb.22: Valid from applies only to an approved ORS, so a
         // registered-only one has none.
         expect(registered.site.validFrom ?? null).toBeNull()
-        // The domain model's copy (the registration view) is written only with
-        // dual-write on, which the committed root stack leaves off: the
-        // backend's ChangeRequestNewSiteGrantDualWriteTests cover it.
+      })
+
+      it("bnb.23: a registration-only operator sees it on the registration's ORSs, with no Valid from", async () => {
+        // The registration view lists the domain model's sites, which the
+        // grant writes with DomainModel:DualWrite on (as the root stack and
+        // the deployed environments have it).
+        const registered = siteWithOrsId(
+          await getRegistrationView(),
+          newOrs.orsId
+        )
+        expect(registered).toBeDefined()
+        expect(registered.accreditationStatus).toBe('Registered')
+        expect(registered.pendingRequestId).toBeNull()
+        expect(registered.site.siteName).toBe(newOrs.details.siteName)
+        // bnb.22: registered only, so no Valid from.
+        expect(registered.site.validFrom ?? null).toBeNull()
       })
     })
 
@@ -268,16 +282,10 @@ describeIfMonorepoMongo(
             newOrs.orsId
           )
         ).toBeUndefined()
-        // The registration view lists the domain model's sites, which only a
-        // backend with DomainModel:DualWrite writes (the committed root stack
-        // leaves it off). Without it no granted ORS is listed either, so a
-        // refusal applied as a grant could not show: check it only when the
-        // granted ORS is there. The backend's
-        // ChangeRequestNewSiteGrantDualWriteTests cover it otherwise.
+        // The registration view lists the granted ORS (bnb.23), not this one.
         const registrationView = await getRegistrationView()
-        if (siteWithOrsId(registrationView, grantedOrsId)) {
-          expect(siteWithOrsId(registrationView, newOrs.orsId)).toBeUndefined()
-        }
+        expect(siteWithOrsId(registrationView, grantedOrsId)).toBeDefined()
+        expect(siteWithOrsId(registrationView, newOrs.orsId)).toBeUndefined()
       })
 
       it('added again, the site gets a new ORS id', async () => {

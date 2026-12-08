@@ -102,8 +102,9 @@ export const findInYearChangeAccreditation = () =>
  * Deletes 50019's change requests, the add-ORS work items case management
  * raised for them and the submissions those came in, and puts `siteId` back
  * to registered only on the accreditation application, as the seed leaves
- * it. Only the legacy application: the root stack runs without dual-write,
- * so the domain model holds no grant.
+ * it. Only the legacy application, which the pages and the grant read: with
+ * dual-write on (as on the root stack) the domain model keeps the grant
+ * (epr-register-enrol-bnb.29).
  *
  * RA-769: a site that was not seeded complete (DELHI) also has the answers
  * and BES evidence a grant wrote taken off again: pass its `pristine` values.
