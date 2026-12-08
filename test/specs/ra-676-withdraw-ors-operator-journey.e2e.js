@@ -57,12 +57,13 @@ function ukDate(date) {
  *            effective date the caseworker enters, then applicant contact
  *            confirmed: the case closes as Granted, the item is Approved and
  *            valid from that date, the ORS is Registered (no longer
- *            Approved) and still listed, its interim sites are withdrawn,
- *            and it can be added again with its answers editable (Q9)
+ *            Approved) and still listed, its interim sites left on it as
+ *            they were (RA-667), and it can be added again with its answers
+ *            editable (Q9)
  *   add back ORS 001 is added again through the normal, charged add journey
- *            and granted: it is Approved again, with its answers and BES
- *            file kept and its two interim sites back under their own ids
- *            (AC05)
+ *            and granted: it is Approved again, with its answers kept, no
+ *            BES file, and its two interim sites unchanged under their own
+ *            ids (AC05)
  *   refusal  ORS 002 is withdrawn, duly made, refused and applicant contact
  *            confirmed: the case closes as Refused, the item is Rejected and
  *            the ORS is still Approved and free to change again
@@ -166,7 +167,7 @@ describeIfMonorepoMongo(
         expect(site.accreditationStatus).toBe('Approved')
       })
 
-      it('confirming contact grants it: the ORS is Registered, ended on the effective date, with its interim sites withdrawn', async () => {
+      it('confirming contact grants it: the ORS is Registered, ended on the effective date, with its interim sites left as they were', async () => {
         await confirmApplicantContact(withdrawal.id)
         await workItems.openWorkItem(withdrawal.id)
         await detail.assertReadOnlyOutcomePanel('Granted')
@@ -183,10 +184,14 @@ describeIfMonorepoMongo(
         expect(site.site.siteName).toBe(GDANSK.siteName)
         expect(site.site.operationCodes).toEqual(['R3'])
         expect(site.site.besEvidence ?? null).toBeNull()
-        // AC07: its interim sites are withdrawn, not deleted.
-        expect(site.site.interimSites).toHaveLength(2)
+        // RA-667: withdrawing the ORS no longer touches its interim sites
+        // (they are inactive with it, as it is off the accreditation), so
+        // they stay on it, not removed.
+        expect(site.site.interimSites.map((i) => i.siteId).sort()).toEqual(
+          GDANSK_INTERIM_SITE_IDS
+        )
         for (const interim of site.site.interimSites) {
-          expect(String(interim.removedAt).slice(0, 10)).toBe(effective.iso)
+          expect(interim.removedAt ?? null).toBeNull()
         }
       })
 
@@ -236,7 +241,7 @@ describeIfMonorepoMongo(
           expect(site.site.coordinates).toBe('54.3520, 18.6466')
           expect(site.site.operationCodes).toEqual(['R3'])
           expect(site.site.besEvidence ?? null).toBeNull()
-          // The interim sites the withdrawal took, back under their own ids.
+          // The interim sites the withdrawal left on it, unchanged.
           expect(site.site.interimSites.map((i) => i.siteId).sort()).toEqual(
             GDANSK_INTERIM_SITE_IDS
           )

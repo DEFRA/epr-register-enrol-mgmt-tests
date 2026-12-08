@@ -138,11 +138,13 @@ describeIfMonorepoMongo(
           IN_YEAR_CHANGE_ORGANISATION_ID
         )
         // RA-659: each site carries its own accreditation application id, as a
-        // submission may mix accreditation and registration-only items.
+        // submission may mix accreditation and registration-only items. The
+        // operator backend still sends the request's at the top, for a Case
+        // Management from before RA-659, so the two agree here.
         expect(workItem.payload.site.accreditationApplicationId).toBe(
           applicationId
         )
-        expect(workItem.payload.accreditationApplicationId).toBeUndefined()
+        expect(workItem.payload.accreditationApplicationId).toBe(applicationId)
         expect(await detail.isActiveTab('accreditationSummary')).toBe(true)
         await detail.assertState('Not started')
         await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
@@ -267,7 +269,14 @@ describeIfMonorepoMongo(
         expect(rows.get('Operation code')).toBe(
           DELHI.answers.operationCodes.join(' ')
         )
-        expect(rows.get('Conditions of export')).toBe('No')
+        expect(rows.get('Basel/OECD codes')).toBe(
+          DELHI.answers.baselCodes.join(' ')
+        )
+        expect(rows.get('Repatriated loads')).toBe(
+          DELHI.answers.rejectedLoadsArrangements
+        )
+        // RA-667: Plastic never answers conditions of export.
+        expect(rows.get('Conditions of export') ?? '-').toBe('-')
         expect(rows.get('EU country')).toBe('No')
         expect(rows.get('OECD country')).toBe('No')
         expect(shown.address).toBe(

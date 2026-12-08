@@ -58,8 +58,10 @@ export const ROTTERDAM = { siteId: 901914, orsId: '009' }
 
 /**
  * RA-769. Seeded on 50019's accreditation, registered only and outside the EU
- * and OECD, so a request for it must carry its coordinates, operation codes
- * and conditions of export, and BES evidence while those are not met. Granting
+ * and OECD, so a request for it must carry its coordinates, operation codes,
+ * Basel/OECD code and rejected-loads arrangements (RA-667: as re-accreditation
+ * requires), and BES evidence. 50019 is a Plastic exporter, so (RA-667) it is never asked
+ * about conditions of export, which only steel and aluminium answer. Granting
  * it writes all of those onto the site (and locks them), so a rerun needs them
  * taken off again: `pristine` is the seeded state that
  * resetInYearChangeOrganisation({ site }) puts back.
@@ -71,11 +73,14 @@ export const DELHI = {
   answers: {
     coordinates: '28.6139, 77.2090',
     operationCodes: ['R3'],
-    conditionsOfExport: false
+    baselCodes: ['B3011'],
+    rejectedLoadsArrangements: 'Returned to the UK by the original carrier.'
   },
   pristine: {
     coordinates: null,
     operationCodes: [],
+    code1: null,
+    repatriatedLoads: null,
     conditionsOfExport: null,
     besEvidence: null
   }
@@ -206,7 +211,8 @@ export async function waitForChangeRequestItemStatus(item, status) {
  * submittedAt, besFile }.
  *
  * RA-769: a site that needs more than adding (DELHI) takes `answers`
- * (its coordinates, operation codes and conditions of export) and
+ * (its coordinates, operation codes, Basel/OECD codes and rejected-loads
+ * arrangements) and
  * `besEvidence` ({ filename, content }, one PDF uploaded through that
  * backend and cdp-uploader, as the operator's page does), sent before the
  * submit. The uploaded file's record is returned as `besFile`.
