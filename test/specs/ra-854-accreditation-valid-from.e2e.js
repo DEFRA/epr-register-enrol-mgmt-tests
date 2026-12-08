@@ -8,7 +8,10 @@ import {
   confirmApplicantContact,
   driveToAssessmentStarted
 } from '../support/re-accreditation-journey.js'
-import { createOperatorBackedWorkItem } from '../support/operator-backend-api.js'
+import {
+  createOperatorBackedWorkItem,
+  getOperatorApplication
+} from '../support/operator-backend-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { ukIsoDateOf } from '../support/dates.js'
 
@@ -93,5 +96,14 @@ describe('RA-854 accreditation valid from date', () => {
 
     await expect(startDateRow()).toHaveText(`3 May ${year}`)
     expect(await changeValidFrom.hasLink()).toBe(false)
+  })
+
+  it('records that date on the operator service (AC07)', async () => {
+    const application = await getOperatorApplication(
+      workItem.operatorOrganisationId,
+      workItem.operatorApplicationId
+    )
+
+    expect(application.accreditedFrom).toBe(`${year}-05-03`)
   })
 })
