@@ -131,7 +131,11 @@ skip everywhere else:
   404 for an item it does not hold, so a Path A add-ORS item can take a
   determination but never complete confirm applicant contact.
   ra-495-add-ors-status-push.e2e.js uses that to cover the failed push and
-  the retry.
+  the retry. Its check that an unsigned push gets a 401 is skipped (the run
+  log says so) where the run plays management-be unsigned
+  (`CASE_MANAGEMENT_PUSH_ENABLED` without `CASE_MANAGEMENT_PUSH_SECRET`, as
+  `wdio.local.conf.js` sets for the monorepo root's stack): that backend
+  runs as Development and trusts the case-management headers, so it answers 404.
 - **Path B for add-ORS** (`test/support/operator-change-requests.js`). An
   in-year change request submitted through that backend, which raises the
   add-ORS work item itself. It needs an accreditation with a registered

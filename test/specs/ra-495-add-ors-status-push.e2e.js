@@ -5,7 +5,10 @@ import detail from '../page-objects/work-item-detail.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
-import { operatorBackendRequest } from '../support/backend-api.js'
+import {
+  isCaseManagementPushEnabled,
+  operatorBackendRequest
+} from '../support/backend-api.js'
 import {
   dulyMake,
   logDecision,
@@ -22,6 +25,23 @@ const TYPE_ID = 'add-overseas-site'
 const changeRequestRoute = (workItemId) =>
   `/api/v1/accreditation-changes/case-management/${workItemId}/status`
 
+// The 401 check holds only where the operator backend checks management-be's
+// signature: the compose stack (wdio.github.conf.js) and CDP. A run that may
+// play management-be unsigned (CASE_MANAGEMENT_PUSH_ENABLED with no
+// CASE_MANAGEMENT_PUSH_SECRET, as wdio.local.conf.js sets for the monorepo
+// root's stack) is against a Development backend that trusts the
+// case-management headers, so an unsigned push gets past authentication and
+// the route answers 404. Said in the run log too.
+const isUnsignedPushTrusted =
+  isCaseManagementPushEnabled() && !process.env.CASE_MANAGEMENT_PUSH_SECRET
+const itIfPushSigned = isUnsignedPushTrusted ? it.skip : it
+if (isUnsignedPushTrusted) {
+  // eslint-disable-next-line no-console -- say WHY the test is skipped in the run log
+  console.warn(
+    'RA-495: CASE_MANAGEMENT_PUSH_SECRET is not set, so the operator backend trusts unsigned pushes and "refuses a push that is not signed as management-be" is SKIPPED.'
+  )
+}
+
 const FAILED_HISTORY_HEADING =
   'Status failed to send to the Registration & Accreditation service'
 
@@ -32,9 +52,10 @@ function expectChangeRequestPush(entry, workItemId, { toStateId, actionId }) {
   // The operator journey holds no change request for an item submitted
   // straight to case management, so the route answers 404 and the failure
   // names the route. The 404 has no body, so on its own it cannot tell this
-  // refusal from an unmapped route: the first test below proves the route is
-  // mapped and authenticated, which makes a 404 here the route's own, past
-  // management-be's signature check (a mismatch would be a 401).
+  // refusal from an unmapped route: the first test below (where the stack
+  // checks signatures) proves the route is mapped and authenticated, which
+  // makes a 404 here the route's own, past management-be's signature check
+  // (a mismatch would be a 401).
   expect(entry.action).toBe('status-push-failed')
   expect(entry.details.errorMessage).toContain(`returned 404 from `)
   expect(entry.details.errorMessage).toContain(changeRequestRoute(workItemId))
@@ -95,17 +116,20 @@ describe('RA-495 add-ORS status push to the operator journey', () => {
     await login.logout()
   })
 
-  it('maps the change-request status route, and refuses a push that is not signed as management-be', async () => {
-    // An unmapped route (InYearChangesEnabled off) answers 404 whatever is
-    // sent; a mapped one authenticates first. The suite's Bearer is not the
-    // case-management scheme this route requires, so it is refused.
-    const result = await operatorBackendRequest(
-      'POST',
-      changeRequestRoute(approval.id),
-      { body: { toStateId: 'duly-made', actionId: 'duly-make' } }
-    )
-    expect(result.status).toBe(401)
-  })
+  itIfPushSigned(
+    'maps the change-request status route, and refuses a push that is not signed as management-be',
+    async () => {
+      // An unmapped route (InYearChangesEnabled off) answers 404 whatever is
+      // sent; a mapped one authenticates first. The suite's Bearer is not the
+      // case-management scheme this route requires, so it is refused.
+      const result = await operatorBackendRequest(
+        'POST',
+        changeRequestRoute(approval.id),
+        { body: { toStateId: 'duly-made', actionId: 'duly-make' } }
+      )
+      expect(result.status).toBe(401)
+    }
+  )
 
   it('pushes duly making to the change-request status route', async () => {
     await dulyMake(approval.id)
