@@ -220,7 +220,7 @@ describeIfMonorepoMongo(
         )
         const { item, site: ors } = await getChangeRequestItem(grant)
         expect(item.status).toBe('Approved')
-        expect(ors.accreditationStatus).toBe('Accredited')
+        expect(ors.accreditationStatus).toBe('Approved')
         watermarkAfterFirstPush = await itemStatusWatermark(grant.itemId)
 
         expect((await getWorkItem(grant.id)).stateId).toBe(
@@ -244,7 +244,7 @@ describeIfMonorepoMongo(
         expect(new Date(item.validFrom).toISOString()).toBe(
           `${EFFECTIVE_DATE}T00:00:00.000Z`
         )
-        expect(ors.accreditationStatus).toBe('Accredited')
+        expect(ors.accreditationStatus).toBe('Approved')
         expect(ors.pendingRequestId).toBeNull()
         if (watermarkAfterFirstPush) {
           // The repeat wrote nothing.

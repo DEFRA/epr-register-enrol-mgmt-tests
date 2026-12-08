@@ -242,7 +242,7 @@ describeIfMonorepoMongo(
           'Approved'
         )
         expect(item.status).toBe('Approved')
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
         await openTab()
       })
 

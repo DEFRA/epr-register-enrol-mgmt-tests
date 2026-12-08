@@ -354,7 +354,7 @@ describeIfMonorepoMongo(
       expect(new Date(item.validFrom).toISOString()).toBe(
         `${isoDate(corrected)}T00:00:00.000Z`
       )
-      expect(ors.accreditationStatus).toBe('Accredited')
+      expect(ors.accreditationStatus).toBe('Approved')
     })
   }
 )

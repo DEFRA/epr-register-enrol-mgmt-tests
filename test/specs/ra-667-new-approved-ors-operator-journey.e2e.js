@@ -50,7 +50,7 @@ const siteWithOrsId = (view, orsId) =>
  *   grant    the case carries the £328.00 charge; duly made with the payment
  *            date, approved with a Valid from date, then applicant contact
  *            confirmed: the item is Approved, valid from that date, and the
- *            operator sees the ORS as accredited (selected) with its interim
+ *            operator sees the ORS as approved (selected) with its interim
  *            site
  *   refusal  duly made, refused and applicant contact confirmed: the item is
  *            Rejected and nothing is added, neither the registered ORS nor
@@ -169,7 +169,7 @@ describeIfMonorepoMongo(
       it('the operator sees the ORS as approved on the accreditation, with its interim site', async () => {
         const approved = await operatorSite(newOrs.orsId)
         expect(approved).toBeDefined()
-        expect(approved.accreditationStatus).toBe('Accredited')
+        expect(approved.accreditationStatus).toBe('Approved')
         expect(approved.pendingRequestId).toBeNull()
         expect(approved.site.siteName).toBe(newOrs.details.siteName)
         expect(approved.site.selected).toBe(true)

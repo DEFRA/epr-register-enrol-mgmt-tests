@@ -68,7 +68,7 @@ function ukDate(date) {
  *            the ORS is still Approved and free to change again
  *
  * Until the regulator decides, the ORS stays Approved (Q5): the operator's
- * journey reads it as Accredited with a pending request.
+ * journey reads it as Approved with a pending request.
  *
  * Runs only against the monorepo's root stack with MONOREPO_MONGO_URL set;
  * skipped anywhere else. ORDERING IS LOAD-BEARING: each step is one-way.
@@ -139,7 +139,7 @@ describeIfMonorepoMongo(
         const { item, site } = await getOrsUpdateItem(withdrawal)
         expect(item.status).toBe('Submitted')
         expect(item.changeType).toBe(WITHDRAW_ORS_TYPE_ID)
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
         expect(site.pendingRequestStatus).toBe('Submitted')
       })
 
@@ -149,7 +149,7 @@ describeIfMonorepoMongo(
           withdrawal,
           'DulyMade'
         )
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
         expect(site.site.selected).toBe(true)
       })
 
@@ -163,7 +163,7 @@ describeIfMonorepoMongo(
         expect(payload.effectiveDate).toContain(effective.iso)
         const { item, site } = await getOrsUpdateItem(withdrawal)
         expect(item.status).toBe('DulyMade')
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
       })
 
       it('confirming contact grants it: the ORS is Registered, ended on the effective date, with its interim sites withdrawn', async () => {
@@ -227,7 +227,7 @@ describeIfMonorepoMongo(
 
           const { item, site } = await getOrsUpdateItem(reAdd)
           expect(item.status).toBe('Approved')
-          expect(site.accreditationStatus).toBe('Accredited')
+          expect(site.accreditationStatus).toBe('Approved')
           expect(site.site.selected).toBe(true)
           expect(site.site.validTo ?? null).toBeNull()
           expect(String(site.site.validFrom).slice(0, 10)).toBe(effective.iso)
@@ -272,7 +272,7 @@ describeIfMonorepoMongo(
         const { item, site } = await getOrsUpdateItem(withdrawal)
         expect(item.status).toBe('Rejected')
         // AC: a refusal leaves the ORS exactly as it was, and free to change.
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
         expect(site.pendingRequestId).toBeNull()
         expect(site.site.selected).toBe(true)
         expect(site.site.validTo ?? null).toBeNull()
