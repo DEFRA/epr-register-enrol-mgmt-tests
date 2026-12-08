@@ -41,10 +41,21 @@ export async function getWorkItem(workItemId) {
  * `{ status, headers, body }`, because a 409 is an answer the caller asserts
  * on, not a fixture failure.
  */
-export function postDecision(workItemId, outcome) {
+export async function postDecision(workItemId, outcome) {
+  // RA-854: an approval names a valid from date: the one the item already
+  // holds, else the first day of its accreditation year.
+  const { payload } = await getWorkItem(workItemId)
+  const body =
+    outcome === 'approved'
+      ? {
+          outcome,
+          effectiveDate:
+            payload.effectiveDate ?? `${payload.accreditationYear}-01-01`
+        }
+      : { outcome }
   return managementBeRequest(
     'POST',
     `/work-items/re-accreditation/${workItemId}/decision`,
-    { body: { outcome }, user: CASEWORKER_USER }
+    { body, user: CASEWORKER_USER }
   )
 }

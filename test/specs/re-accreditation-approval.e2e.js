@@ -89,7 +89,10 @@ describe('RA-133 approval generates accreditation id, start date and year', () =
 
     // RA-527: the determination is step 1; Granted needs step 2. Task 007:
     // step 1 stamps only the number, so only its row shows until then.
-    expect(await detail.decisionMetadataRowKeys()).toEqual(['Accreditation ID'])
+    expect(await detail.decisionMetadataRowKeys()).toEqual([
+      'Valid from date',
+      'Accreditation ID'
+    ])
 
     // RA-690: step 1 asked the operator backend for the number. RA-763: it
     // must be last year's accreditation number, kept at seed, with the
@@ -151,6 +154,7 @@ describe('RA-133 approval generates accreditation id, start date and year', () =
     await detail.assertApprovalPanelVisible()
     // Step 2 stamps the start date and year: all three rows now show.
     expect(await detail.decisionMetadataRowKeys()).toEqual([
+      'Valid from date',
       'Accreditation ID',
       'Accreditation start date',
       'Accreditation year'
@@ -183,8 +187,8 @@ describe('RA-133 approval generates accreditation id, start date and year', () =
     // mis-serialised DateOnly previously produced.
     expect(startDate).not.toEqual(expect.stringContaining('[object Object]'))
     expect(startDate).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/)
-    // The formatted start date year must agree with the issued year.
-    expect(startDate.endsWith(year)).toBe(true)
+    // RA-854: the start date is the valid from date, in the application's own
+    // year, which can differ from the configured year shown as issued.
 
     await login.logout()
   })

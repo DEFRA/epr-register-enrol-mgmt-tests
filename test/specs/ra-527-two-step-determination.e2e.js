@@ -138,6 +138,7 @@ describe('RA-527: two-step determination', () => {
     // Accreditation ID row shows until then.
     it('shows the Accreditation ID row but no start date or year rows', async () => {
       expect(await detail.decisionMetadataRowKeys()).toEqual([
+        'Valid from date',
         'Accreditation ID'
       ])
       expect(await detail.getAccreditationIdRow()).toBe(stepOneAccreditationId)
@@ -323,6 +324,7 @@ describe('RA-527: two-step determination', () => {
 
     it('keeps the step 1 accreditation ID and adds the start date and year rows', async () => {
       expect(await detail.decisionMetadataRowKeys()).toEqual([
+        'Valid from date',
         'Accreditation ID',
         'Accreditation start date',
         'Accreditation year'

@@ -200,6 +200,7 @@ describeIfCaseManagementPush(
           it('stamps the start date and year and sends the Decision email once', async () => {
             await workItems.openWorkItem(c.item().id)
             expect(await detail.decisionMetadataRowKeys()).toEqual([
+              'Valid from date',
               'Accreditation ID',
               'Accreditation start date',
               'Accreditation year'
