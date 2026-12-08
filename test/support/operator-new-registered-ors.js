@@ -179,8 +179,10 @@ async function submitNewOrs(itemId, details, { paymentReference } = {}) {
 
 /**
  * As the operator: adds a new ORS with `details` (newOrsDetails) to the
- * registration's change request and submits it, with nothing to pay, so that
- * backend gives it its ORS id and raises its New registered ORS work item.
+ * registration's change request, answers No to "add it to an existing
+ * accreditation?" (50025 is accredited, so the answer is required: RA-667
+ * po9.19), and submits it, with nothing to pay, so that backend gives it its
+ * ORS id and raises its New registered ORS work item.
  * Returns
  *
  *   { id, itemId, orsId, reference, details }
@@ -189,7 +191,7 @@ async function submitNewOrs(itemId, details, { paymentReference } = {}) {
  * IYC-ORS application reference.
  */
 export async function submitNewRegisteredOrs(details) {
-  return submitNewOrs(await addNewOrs(details), details)
+  return submitNewOrs(await addNewOrs({ ...details, selected: false }), details)
 }
 
 /**
