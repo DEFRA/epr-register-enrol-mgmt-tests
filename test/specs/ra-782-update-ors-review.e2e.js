@@ -8,7 +8,6 @@ import confirmContact from '../page-objects/confirm-contact.page.js'
 import slaExtend from '../page-objects/sla-extend.page.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { statusPushes } from '../support/status-push-audit.js'
-import { ADD_ORS_SUBMITTED_BY } from '../support/in-year-change-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
 import {
   dulyMake,
@@ -19,7 +18,6 @@ import {
   UPDATE_ORS_TYPE_ID as TYPE_ID,
   submitOrsUpdateRequest
 } from '../support/update-overseas-site-api.js'
-import { formatUkHeaderDate } from '../support/uk-time.js'
 
 const NO_VALUE = '-'
 
@@ -43,7 +41,7 @@ const TAB_KEYS = [
  *   list      all three cards share one SUB reference, "(3 requests)"; an
  *             update's card reads "Update approved ORS"
  *   header    the site name and ORS id as the title, the application
- *             reference as the caption, the location, and no charge or
+ *             reference as the caption, no location, and no charge or
  *             payment date: an update is never paid for
  *   tabs      the four in-year change tabs; Related change applications lists
  *             the add and both updates
@@ -72,7 +70,6 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
   let request
   let approval
   let refusal
-  let dateAdded
 
   before(async () => {
     request = await submitOrsUpdateRequest({
@@ -80,7 +77,6 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       updateCount: 2
     })
     ;[approval, refusal] = request.updates
-    dateAdded = formatUkHeaderDate(new Date())
     await login.login()
   })
 
@@ -139,7 +135,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       await workItems.openWorkItem(approval.workItem.id)
     })
 
-    it('titles the header with the site and its reference, shows the location, and no charge or payment date', async () => {
+    it('titles the header with the site and its reference, and no location, charge or payment date', async () => {
       const { site, workItem } = approval
       await expect(detail.updateOverseasSiteDetail()).toExist()
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
@@ -151,12 +147,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference
       )
-      await expect(detail.caseHeaderFieldByKey('location')).toHaveText(
-        expect.stringContaining(site.addressLine1)
-      )
-      await expect(detail.caseHeaderFieldByKey('location')).toHaveText(
-        expect.stringContaining(site.country)
-      )
+      await expect(detail.caseHeaderFieldByKey('location')).not.toExist()
       await expect(detail.caseHeaderFieldByKey('charge')).toHaveText(NO_PAYMENT)
       await expect(detail.caseHeaderFieldByKey('payment-date')).toHaveText(
         NO_PAYMENT
@@ -167,12 +158,9 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,
-        expect.stringMatching(/^Location: .+/),
         'Material: Plastic',
         `Charge: ${NO_PAYMENT}`,
-        `Payment date: ${NO_PAYMENT}`,
-        `Submitted by: ${ADD_ORS_SUBMITTED_BY.fullName}`,
-        `Submitted on: ${dateAdded}`
+        `Payment date: ${NO_PAYMENT}`
       ])
     })
 

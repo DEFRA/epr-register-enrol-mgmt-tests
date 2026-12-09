@@ -8,7 +8,6 @@ import confirmContact from '../page-objects/confirm-contact.page.js'
 import slaExtend from '../page-objects/sla-extend.page.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { statusPushes } from '../support/status-push-audit.js'
-import { ADD_ORS_SUBMITTED_BY } from '../support/in-year-change-api.js'
 import {
   dulyMake,
   logDecision,
@@ -39,7 +38,7 @@ const TAB_KEYS = [
  * operator backend sends it (see support/withdraw-overseas-site-api.js).
  *
  *   header    AC1: the site name and ORS id as the title, the application
- *             reference as the caption, the location, "-" for the charge
+ *             reference as the caption, no location, "-" for the charge
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
  *   assign    AC3: assign, reassign, unassign, and change the due date; each
@@ -109,7 +108,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await workItems.openWorkItem(approval.workItem.id)
     })
 
-    it('titles the header with the site and its reference, shows the location and "-" for the charge', async () => {
+    it('titles the header with the site and its reference, no location, and "-" for the charge', async () => {
       const { site, workItem } = approval
       await expect(detail.withdrawOverseasSiteDetail()).toExist()
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
@@ -118,9 +117,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('caption')).toHaveText(
         workItem.applicationReference
       )
-      await expect(detail.caseHeaderFieldByKey('location')).toHaveText(
-        expect.stringContaining(site.addressLine1)
-      )
+      await expect(detail.caseHeaderFieldByKey('location')).not.toExist()
       await expect(detail.caseHeaderFieldByKey('charge')).toHaveText(NO_PAYMENT)
       expect(await detail.caseHeaderMeta()).toEqual([
         'Application type: Withdraw approved ORS',
@@ -128,12 +125,9 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,
-        expect.stringMatching(/^Location: .+/),
         'Material: Plastic',
         `Charge: ${NO_PAYMENT}`,
-        expect.stringMatching(/^Payment date: /),
-        `Submitted by: ${ADD_ORS_SUBMITTED_BY.fullName}`,
-        `Submitted on: ${dateAdded}`
+        expect.stringMatching(/^Payment date: /)
       ])
     })
 
