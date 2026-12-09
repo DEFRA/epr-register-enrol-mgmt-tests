@@ -144,7 +144,7 @@ describeIfMonorepoMongo(
       })
 
       it('duly making reaches the operator journey, and the ORS is still Approved', async () => {
-        await dulyMake(withdrawal.id)
+        await dulyMake(withdrawal.id, { paymentDate: false })
         const { site } = await waitForOrsUpdateItemStatus(
           withdrawal,
           'DulyMade'
@@ -260,7 +260,7 @@ describeIfMonorepoMongo(
       })
 
       it('duly making reaches the operator journey', async () => {
-        await dulyMake(withdrawal.id)
+        await dulyMake(withdrawal.id, { paymentDate: false })
         await waitForOrsUpdateItemStatus(withdrawal, 'DulyMade')
       })
 
