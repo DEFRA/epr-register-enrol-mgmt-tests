@@ -37,10 +37,10 @@ describeIfMonorepoMongo(
 
     const reset = () => resetInYearChangeOrganisation()
 
-    /** The row the tab shows for a work item. */
-    const rowFor = (workItem) => ({
+    /** The row the tab shows for a work item; the case being viewed is not a link. */
+    const rowFor = (workItem, { current = false } = {}) => ({
       reference: workItem.payload.applicationReference,
-      link: `/work-items/${workItem.id}`,
+      link: current ? null : `/work-items/${workItem.id}`,
       site: `${workItem.payload.site.siteName} (${workItem.payload.site.orsId})`
     })
 
@@ -98,14 +98,20 @@ describeIfMonorepoMongo(
       await expect(detail.relatedRequestsHeading()).toHaveText(
         'Related change applications (2)'
       )
-      expect(await visibleRows()).toEqual([rowFor(rotterdam), rowFor(delhi)])
+      expect(await visibleRows()).toEqual([
+        rowFor(rotterdam, { current: true }),
+        rowFor(delhi)
+      ])
     })
 
     it("lists both on the second site's tab, itself first", async () => {
       await workItems.openWorkItem(delhi.id)
       await detail.gotoRelatedRequests()
 
-      expect(await visibleRows()).toEqual([rowFor(delhi), rowFor(rotterdam)])
+      expect(await visibleRows()).toEqual([
+        rowFor(delhi, { current: true }),
+        rowFor(rotterdam)
+      ])
     })
   }
 )

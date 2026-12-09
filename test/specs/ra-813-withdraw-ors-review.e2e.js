@@ -124,7 +124,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('charge')).toHaveText(NO_PAYMENT)
       expect(await detail.caseHeaderMeta()).toEqual([
         'Application type: Withdraw approved ORS',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,

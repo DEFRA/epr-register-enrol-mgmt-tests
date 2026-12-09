@@ -143,7 +143,7 @@ describeIfMonorepoMongo(
         expect(await detail.caseHeaderMeta()).toEqual(
           expect.arrayContaining([
             'Application type: New registered ORS',
-            'Status: Not started',
+            'Application status: Not started',
             `Registration number: ${registrationReference}`,
             `Charge: ${NO_PAYMENT}`,
             `Payment date: ${NO_PAYMENT}`

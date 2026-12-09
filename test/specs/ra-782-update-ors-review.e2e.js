@@ -163,7 +163,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       )
       expect(await detail.caseHeaderMeta()).toEqual([
         'Application type: Update approved ORS',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,

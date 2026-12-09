@@ -142,7 +142,7 @@ describeIfMonorepoMongo(
         expect(await detail.caseHeaderMeta()).toEqual(
           expect.arrayContaining([
             'Application type: New approved ORS',
-            'Status: Not started',
+            'Application status: Not started',
             'Charge: £328.00'
           ])
         )

@@ -81,7 +81,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
     it('shows the ten meta items, in the order re-accreditation shares, with the site charge', async () => {
       expect(await workItemDetail.caseHeaderMeta()).toEqual([
         'Application type: Add registered ORS to accreditation',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         `Accreditation number: ${submission.payload.accreditationReference}`,
