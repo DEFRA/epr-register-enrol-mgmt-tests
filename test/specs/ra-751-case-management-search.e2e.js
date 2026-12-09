@@ -8,6 +8,8 @@ import {
   managementBeRequest
 } from '../support/backend-api.js'
 import {
+  adminUiGet,
+  adminUiSearch,
   describeIfAdminUi,
   expectForbidden,
   expectOnlyTheGateRefuses
@@ -24,7 +26,9 @@ import {
   buildWorkItemSubmission,
   createWorkItemViaApi,
   dulyMakeViaApi,
-  listWorkItemsViaApi
+  expectInvalidWorkItemQuery,
+  listWorkItemsViaApi,
+  searchWorkItemIds
 } from '../support/work-item-api.js'
 
 /**
@@ -109,38 +113,6 @@ const RE_ACCREDITATION_STATES = [
  */
 const innerSubstring = (value) => value.slice(1, -1)
 
-/** The ids of the items a 200 `GET /work-items` returned for `params`. */
-async function searchIds(params) {
-  const { body } = expectStatus(
-    await listWorkItemsViaApi({ pageSize: '50', ...params }),
-    200,
-    `GET /work-items?${new URLSearchParams(params)}`
-  )
-  return body.items.map((item) => item.id)
-}
-
-/** The body of the Admin UI's `GET path`, which must answer 200. */
-async function adminUiGet(path, options) {
-  const { body } = expectStatus(
-    await adminUiRequest('GET', path, options),
-    200,
-    `Admin UI GET ${path}`
-  )
-  return body
-}
-
-/** The body of the Admin UI's `GET /work-items` with the query `params`. */
-const adminUiSearch = (params, options) =>
-  adminUiGet(`/work-items?${new URLSearchParams(params)}`, options)
-
-/** Assert `GET /work-items` refuses `params` with a 400 naming `key`. */
-async function expectInvalidQuery(params, key) {
-  const { status, body } = await listWorkItemsViaApi(params)
-  expect(status).toBe(400)
-  expect(body.title).toBe('Invalid query')
-  expect(Object.keys(body.errors)).toEqual([key])
-}
-
 // Only where the stack checks signatures; a Development stack trusts the
 // headers and accepts any. Said in the run log too.
 const isAdminUiSigned = Boolean(process.env.ADMIN_UI_SHARED_SECRET)
@@ -189,14 +161,14 @@ describe('RA-751 Case management search', () => {
 
   describe('free-text search (q)', () => {
     it('matches the organisation name, in any case, as a substring', async () => {
-      const ids = await searchIds({
+      const ids = await searchWorkItemIds({
         q: innerSubstring(runPrefix).toLowerCase()
       })
       expect(ids.sort()).toEqual([assigned.id, unassigned.id].sort())
     })
 
     it('matches the work item id as a substring', async () => {
-      const ids = await searchIds({
+      const ids = await searchWorkItemIds({
         q: innerSubstring(assigned.id).toUpperCase()
       })
       expect(ids).toEqual([assigned.id])
@@ -206,14 +178,14 @@ describe('RA-751 Case management search', () => {
     // application references (RA-318), so this searches for the one
     // management-be gave the item rather than a hard-coded prefix.
     it('matches the application reference', async () => {
-      const ids = await searchIds({
+      const ids = await searchWorkItemIds({
         q: assigned.applicationReference.toLowerCase()
       })
       expect(ids).toEqual([assigned.id])
     })
 
     it('matches the organisation ID', async () => {
-      const ids = await searchIds({
+      const ids = await searchWorkItemIds({
         q: unassigned.operatorOrganisationId.toUpperCase()
       })
       expect(ids).toEqual([unassigned.id])
@@ -221,19 +193,19 @@ describe('RA-751 Case management search', () => {
 
     it('matches the accreditation ID as a substring', async () => {
       const { id, correctedAccreditationId } = ACCREDITATION_CORRECTED_WORK_ITEM
-      const ids = await searchIds({
+      const ids = await searchWorkItemIds({
         q: innerSubstring(correctedAccreditationId).toLowerCase()
       })
       expect(ids).toEqual([id])
     })
 
     it('finds nothing when no field matches', async () => {
-      const ids = await searchIds({ q: `${runPrefix} no such item` })
+      const ids = await searchWorkItemIds({ q: `${runPrefix} no such item` })
       expect(ids).toEqual([])
     })
 
     it('treats a blank search as no search', async () => {
-      const ids = await searchIds({
+      const ids = await searchWorkItemIds({
         orgName: assigned.organisationName,
         q: '   '
       })
@@ -241,15 +213,15 @@ describe('RA-751 Case management search', () => {
     })
 
     it('accepts a search of 100 characters, not counting surrounding spaces', async () => {
-      expect(await searchIds({ q: ` ${'x'.repeat(100)} ` })).toEqual([])
+      expect(await searchWorkItemIds({ q: ` ${'x'.repeat(100)} ` })).toEqual([])
     })
 
     it('refuses a search longer than 100 characters', async () => {
-      await expectInvalidQuery({ q: 'x'.repeat(101) }, 'q')
+      await expectInvalidWorkItemQuery({ q: 'x'.repeat(101) }, 'q')
     })
 
     it('refuses a search sent more than once', async () => {
-      await expectInvalidQuery(
+      await expectInvalidWorkItemQuery(
         new URLSearchParams([
           ['q', runPrefix],
           ['q', 'other']
@@ -266,9 +238,11 @@ describe('RA-751 Case management search', () => {
         material: 'plastic'
       }
       expect(
-        (await searchIds({ ...filters, nation: 'England' })).sort()
+        (await searchWorkItemIds({ ...filters, nation: 'England' })).sort()
       ).toEqual([assigned.id, unassigned.id].sort())
-      expect(await searchIds({ ...filters, nation: 'Wales' })).toEqual([])
+      expect(await searchWorkItemIds({ ...filters, nation: 'Wales' })).toEqual(
+        []
+      )
     })
   })
 
@@ -277,26 +251,33 @@ describe('RA-751 Case management search', () => {
     // created FIRST is the more recently changed: only an order by
     // lastModifiedAt, not by submission, puts it first.
     it('sort=last-modified returns the most recently changed first', async () => {
-      expect(await searchIds({ q: runPrefix, sort: 'last-modified' })).toEqual([
-        assigned.id,
-        unassigned.id
-      ])
+      expect(
+        await searchWorkItemIds({ q: runPrefix, sort: 'last-modified' })
+      ).toEqual([assigned.id, unassigned.id])
     })
 
     it('dir=desc returns the most recently changed first', async () => {
       expect(
-        await searchIds({ q: runPrefix, sort: 'last-modified', dir: 'desc' })
+        await searchWorkItemIds({
+          q: runPrefix,
+          sort: 'last-modified',
+          dir: 'desc'
+        })
       ).toEqual([assigned.id, unassigned.id])
     })
 
     it('dir=asc returns the least recently changed first', async () => {
       expect(
-        await searchIds({ q: runPrefix, sort: 'last-modified', dir: 'asc' })
+        await searchWorkItemIds({
+          q: runPrefix,
+          sort: 'last-modified',
+          dir: 'asc'
+        })
       ).toEqual([unassigned.id, assigned.id])
     })
 
     it('refuses a sort sent more than once', async () => {
-      await expectInvalidQuery(
+      await expectInvalidWorkItemQuery(
         new URLSearchParams([
           ['sort', 'last-modified'],
           ['sort', 'status']
@@ -306,7 +287,7 @@ describe('RA-751 Case management search', () => {
     })
 
     it('refuses a direction sent more than once', async () => {
-      await expectInvalidQuery(
+      await expectInvalidWorkItemQuery(
         new URLSearchParams([
           ['sort', 'last-modified'],
           ['dir', 'asc'],
@@ -317,40 +298,43 @@ describe('RA-751 Case management search', () => {
     })
 
     it('refuses an unknown sort', async () => {
-      await expectInvalidQuery({ sort: 'last-changed' }, 'sort')
+      await expectInvalidWorkItemQuery({ sort: 'last-changed' }, 'sort')
     })
 
     it('refuses a direction other than asc or desc', async () => {
-      await expectInvalidQuery({ sort: 'last-modified', dir: 'newest' }, 'dir')
+      await expectInvalidWorkItemQuery(
+        { sort: 'last-modified', dir: 'newest' },
+        'dir'
+      )
     })
   })
 
   describe('assigned filter', () => {
     it('assigned=true returns only items with an assignee', async () => {
-      expect(await searchIds({ q: runPrefix, assigned: 'true' })).toEqual([
-        assigned.id
-      ])
+      expect(
+        await searchWorkItemIds({ q: runPrefix, assigned: 'true' })
+      ).toEqual([assigned.id])
     })
 
     it('assigned=false returns only items with no assignee', async () => {
-      expect(await searchIds({ q: runPrefix, assigned: 'false' })).toEqual([
-        unassigned.id
-      ])
+      expect(
+        await searchWorkItemIds({ q: runPrefix, assigned: 'false' })
+      ).toEqual([unassigned.id])
     })
 
     it('refuses a value other than true or false', async () => {
-      await expectInvalidQuery({ assigned: 'yes' }, 'assigned')
+      await expectInvalidWorkItemQuery({ assigned: 'yes' }, 'assigned')
     })
 
     it('refuses assigned combined with unassigned', async () => {
-      await expectInvalidQuery(
+      await expectInvalidWorkItemQuery(
         { assigned: 'true', unassigned: 'true' },
         'assigned'
       )
     })
 
     it('refuses assigned combined with assigneeId', async () => {
-      await expectInvalidQuery(
+      await expectInvalidWorkItemQuery(
         { assigned: 'false', assigneeId: 'stub-caseworker-one' },
         'assigned'
       )
@@ -360,23 +344,27 @@ describe('RA-751 Case management search', () => {
   describe('archived filter', () => {
     it('archived=true returns an archived item and no unarchived one', async () => {
       expect(
-        await searchIds({ q: ARCHIVED_WORK_ITEM.operatorOrganisationId })
+        await searchWorkItemIds({
+          q: ARCHIVED_WORK_ITEM.operatorOrganisationId
+        })
       ).toEqual([ARCHIVED_WORK_ITEM.id])
       expect(
-        await searchIds({
+        await searchWorkItemIds({
           q: ARCHIVED_WORK_ITEM.operatorOrganisationId,
           archived: 'true'
         })
       ).toEqual([ARCHIVED_WORK_ITEM.id])
-      expect(await searchIds({ q: runPrefix, archived: 'true' })).toEqual([])
+      expect(
+        await searchWorkItemIds({ q: runPrefix, archived: 'true' })
+      ).toEqual([])
     })
 
     it('archived=false returns unarchived items and no archived one', async () => {
       expect(
-        (await searchIds({ q: runPrefix, archived: 'false' })).sort()
+        (await searchWorkItemIds({ q: runPrefix, archived: 'false' })).sort()
       ).toEqual([assigned.id, unassigned.id].sort())
       expect(
-        await searchIds({
+        await searchWorkItemIds({
           q: ARCHIVED_WORK_ITEM.operatorOrganisationId,
           archived: 'false'
         })
@@ -384,7 +372,7 @@ describe('RA-751 Case management search', () => {
     })
 
     it('refuses a value other than true or false', async () => {
-      await expectInvalidQuery({ archived: 'maybe' }, 'archived')
+      await expectInvalidWorkItemQuery({ archived: 'maybe' }, 'archived')
     })
   })
 
@@ -516,14 +504,14 @@ describe('RA-751 Case management search', () => {
       expectForbidden(
         await adminUiRequest('POST', '/work-items', { body: submission })
       )
-      expect(await searchIds({ q: organisationName })).toEqual([])
+      expect(await searchWorkItemIds({ q: organisationName })).toEqual([])
 
       expectStatus(
         await managementBeRequest('POST', '/work-items', { body: submission }),
         201,
         'the same submission as mgmt-tests'
       )
-      expect(await searchIds({ q: organisationName })).toHaveLength(1)
+      expect(await searchWorkItemIds({ q: organisationName })).toHaveLength(1)
     })
 
     it('may not assign a work item, which a caseworker may', async () => {

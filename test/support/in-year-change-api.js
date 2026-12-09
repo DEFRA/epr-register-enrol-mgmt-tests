@@ -110,11 +110,20 @@ export const ADD_ORS_SUBMITTED_BY = {
  * caller that adds sites of its own (support/update-overseas-site-api.js). `suppliedFields` (RA-495) is each site's list of the fields
  * the operator answered on the request (e.g. `['coordinates']`); none by
  * default.
+ *
+ * Like the operator backend's (`BuildChangeRequestPayload` in
+ * epr-register-enrol-backend's HttpCaseWorkingApiAdapter.cs), the payload
+ * names the organisation, registration and accreditation the request is for:
+ * `operatorOrganisationId`, `registrationReference` and
+ * `accreditationReference`, by default ones unique to this request.
+ * `references` (RA-755) replaces any of them, for a spec that needs several
+ * requests for the same one.
  */
 export function buildAddOverseasSiteRequest({
   organisationNamePrefix,
   siteCount,
-  suppliedFields = []
+  suppliedFields = [],
+  references = {}
 }) {
   const token = hex()
   const organisationName = uniqueOrganisationName(organisationNamePrefix)
@@ -130,12 +139,14 @@ export function buildAddOverseasSiteRequest({
     operatorOrgNumber,
     material: 'Plastic',
     accreditationYear: new Date().getUTCFullYear(),
+    registrationReference: `R26EX${operatorOrgNumber}PL`,
     accreditationReference: `A26EX${operatorOrgNumber}PL`,
     wasteProcessingType: 'Exporter',
     chargePence: ADD_ORS_SITE_CHARGE_PENCE * siteCount,
     paymentReference: `PR/PK/EXP/${operatorOrgNumber}`,
     submittedBy: ADD_ORS_SUBMITTED_BY,
-    sites
+    sites,
+    ...references
   }
   return { payload, organisationName, operatorOrgNumber, sites, token }
 }
@@ -162,12 +173,14 @@ export function postAddOverseasSiteRequest(payload) {
 export async function submitAddOverseasSiteRequest({
   organisationNamePrefix,
   siteCount,
-  suppliedFields
+  suppliedFields,
+  references
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
     siteCount,
-    suppliedFields
+    suppliedFields,
+    references
   })
   const { body } = expectStatus(
     await postAddOverseasSiteRequest(request.payload),

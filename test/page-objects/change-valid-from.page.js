@@ -8,7 +8,8 @@ const SUBMIT_SELECTOR = '[data-testid="change-valid-from-submit"]'
 
 /**
  * RA-800 - change the valid from date after an add-ORS determination is
- * approved, while it awaits "Confirm applicant contact".
+ * approved, while it awaits "Confirm applicant contact". RA-812: the same page
+ * changes an ORS withdrawal's "Valid to date" ("Change valid to date").
  *
  * Reached from the "Change valid from date" link first in the detail page's
  * assignment panel (`change-valid-from-link`):
@@ -43,12 +44,13 @@ class ChangeValidFromPage extends StandardLifecyclePage {
     await this.link().click()
   }
 
-  async assertOnPage() {
-    await expect(this.pageHeading).toHaveText('Change valid from date')
+  /** @param {string} [heading] RA-812: "Change valid to date" for a withdrawal. */
+  async assertOnPage(heading = 'Change valid from date') {
+    await expect(this.pageHeading).toHaveText(heading)
     await expect($(SUBMIT_SELECTOR)).toBeDisplayed()
   }
 
-  /** "The current valid from date is dd/mm/yyyy" */
+  /** "The current valid from date is dd/mm/yyyy" (RA-812: "valid to date"). */
   async currentValidFromText() {
     return $('[data-testid="change-valid-from-current"]').getText()
   }

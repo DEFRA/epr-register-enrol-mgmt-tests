@@ -31,6 +31,8 @@
 
 import { randomBytes } from 'node:crypto'
 
+import { expect } from '@wdio/globals'
+
 import {
   CASEWORKER_USER,
   expectStatus,
@@ -146,6 +148,30 @@ export function listWorkItemsViaApi(params) {
     `/work-items?${new URLSearchParams(params)}`,
     { user: CASEWORKER_USER }
   )
+}
+
+/**
+ * RA-751, RA-755. The ids of the items a 200 `GET /work-items` returned for
+ * `params`, in the order management-be returned them (one page of 50).
+ */
+export async function searchWorkItemIds(params) {
+  const { body } = expectStatus(
+    await listWorkItemsViaApi({ pageSize: '50', ...params }),
+    200,
+    `GET /work-items?${new URLSearchParams(params)}`
+  )
+  return body.items.map((item) => item.id)
+}
+
+/**
+ * RA-751, RA-755. Assert `GET /work-items` refuses `params` with a 400
+ * "Invalid query" whose only error is for the query parameter `key`.
+ */
+export async function expectInvalidWorkItemQuery(params, key) {
+  const { status, body } = await listWorkItemsViaApi(params)
+  expect(status).toBe(400)
+  expect(body.title).toBe('Invalid query')
+  expect(Object.keys(body.errors)).toEqual([key])
 }
 
 /**
