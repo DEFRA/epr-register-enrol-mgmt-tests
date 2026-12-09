@@ -18,7 +18,6 @@ import {
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
-import { formatUkHeaderDate } from '../support/uk-time.js'
 
 const NO_VALUE = '-'
 
@@ -38,14 +37,15 @@ const TAB_KEYS = [
  * operator backend sends it (see support/withdraw-overseas-site-api.js).
  *
  *   header    AC1: the site name and ORS id as the title, the application
- *             reference as the caption, no location, "-" for the charge
+ *             reference as the caption, no location, "-" for the charge and
+ *             payment date
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
  *   assign    AC3: assign, reassign, unassign, and change the due date; each
  *             is in Application history
  *   duly make AC4: a payment date to enter, "-" for the charge and payment
- *             reference, the related change requests, then the payment date
- *             and due date in the header
+ *             reference, the related change requests, then the due date in
+ *             the header (its payment date stays "-")
  *   approve   AC5: the caseworker enters the effective date, which may be
  *             in the future
  *   refuse    AC7: refuse the other withdrawal
@@ -63,7 +63,6 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
   let request
   let approval
   let refusal
-  let dateAdded
   let effectiveYear
 
   before(async () => {
@@ -72,7 +71,6 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       withdrawalCount: 2
     })
     ;[approval, refusal] = request.withdrawals
-    dateAdded = formatUkHeaderDate(new Date())
     effectiveYear = String(request.payload.accreditationYear)
     await login.login()
   })
@@ -127,7 +125,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         `Accreditation number: ${request.payload.accreditationReference}`,
         'Material: Plastic',
         `Charge: ${NO_PAYMENT}`,
-        expect.stringMatching(/^Payment date: /)
+        `Payment date: ${NO_PAYMENT}`
       ])
     })
 
@@ -249,12 +247,13 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       expect(payload.paymentDate).toBeTruthy()
     })
 
-    // AC4b: the header takes the payment date entered (today's), and the
-    // SLA clock starts from it, so the due date is no longer blank.
-    it('shows the payment date and the due date in the header', async () => {
+    // AC4b: the SLA clock starts from the payment date entered, so the due
+    // date is no longer blank. The header's payment date stays "-", as for
+    // every uncharged type (user, 2026-12-09).
+    it('shows the due date in the header, and "-" for the payment date', async () => {
       await workItems.openWorkItem(approval.workItem.id)
       await expect(detail.caseHeaderFieldByKey('payment-date')).toHaveText(
-        dateAdded
+        NO_PAYMENT
       )
       expect((await detail.caseHeaderFieldText('dueOn')).trim()).not.toBe(
         NO_VALUE
