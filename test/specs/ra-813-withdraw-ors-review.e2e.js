@@ -8,7 +8,6 @@ import confirmContact from '../page-objects/confirm-contact.page.js'
 import slaExtend from '../page-objects/sla-extend.page.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { statusPushes } from '../support/status-push-audit.js'
-import { ADD_ORS_SUBMITTED_BY } from '../support/in-year-change-api.js'
 import {
   dulyMake,
   logDecision,
@@ -19,7 +18,6 @@ import {
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
-import { formatUkHeaderDate } from '../support/uk-time.js'
 
 const NO_VALUE = '-'
 
@@ -39,7 +37,8 @@ const TAB_KEYS = [
  * operator backend sends it (see support/withdraw-overseas-site-api.js).
  *
  *   header    AC1: the site name and ORS id as the title, the application
- *             reference as the caption, the location, "-" for the charge
+ *             reference in the breadcrumb only (no caption), no location, "-" for the charge and
+ *             payment date
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
  *   assign    AC3: assign, reassign, unassign, and change the due date; each
@@ -65,7 +64,6 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
   let request
   let approval
   let refusal
-  let dateAdded
   let effectiveYear
 
   before(async () => {
@@ -74,7 +72,6 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       withdrawalCount: 2
     })
     ;[approval, refusal] = request.withdrawals
-    dateAdded = formatUkHeaderDate(new Date())
     effectiveYear = String(request.payload.accreditationYear)
     await login.login()
   })
@@ -110,31 +107,27 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await workItems.openWorkItem(approval.workItem.id)
     })
 
-    it('titles the header with the site and its reference, shows the location and "-" for the charge', async () => {
+    it('titles the header with the site and its reference, no location, and "-" for the charge', async () => {
       const { site, workItem } = approval
       await expect(detail.withdrawOverseasSiteDetail()).toExist()
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
-      await expect(detail.caseHeaderFieldByKey('caption')).toHaveText(
+      await expect(detail.caseHeaderFieldByKey('caption')).not.toExist()
+      await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference
       )
-      await expect(detail.caseHeaderFieldByKey('location')).toHaveText(
-        expect.stringContaining(site.addressLine1)
-      )
+      await expect(detail.caseHeaderFieldByKey('location')).not.toExist()
       await expect(detail.caseHeaderFieldByKey('charge')).toHaveText(NO_PAYMENT)
       expect(await detail.caseHeaderMeta()).toEqual([
         'Application type: Withdraw approved ORS',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         `Accreditation number: ${request.payload.accreditationReference}`,
-        expect.stringMatching(/^Location: .+/),
         'Material: Plastic',
         `Charge: ${NO_PAYMENT}`,
-        `Payment date: ${NO_PAYMENT}`,
-        `Submitted by: ${ADD_ORS_SUBMITTED_BY.fullName}`,
-        `Submitted on: ${dateAdded}`
+        `Payment date: ${NO_PAYMENT}`
       ])
     })
 

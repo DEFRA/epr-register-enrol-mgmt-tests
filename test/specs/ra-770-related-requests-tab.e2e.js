@@ -7,10 +7,10 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 /**
  * RA-770. The Related change applications tab of an add-ORS case: its label
  * carries the number of requests in the submission on every tab; it shows the
- * accreditation (Accreditation number, Status, start date and year), then
- * "Related change applications (n)": every request submitted with this one, ten to a
- * page, this request first, each reference linking to its own case above the
- * site name.
+ * accreditation (Accreditation number, Accreditation status, start date and
+ * year), then "Related change applications (n)": every request submitted with
+ * this one, ten to a page, this request first and not a link, each other
+ * reference linking to its own case above the site name.
  *
  * Submitted straight to management-be, as the operator backend does
  * (ra-770-related-requests-journey covers a submission from the operator
@@ -20,13 +20,16 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 const TYPE = 'Add registered ORS to accreditation'
 const CHARGE = '£328.00'
 
-/** The row the tab shows for the submission's `index`th site. */
-function expectedRow(submission, index) {
+/**
+ * The row the tab shows for the submission's `index`th site. The case being
+ * viewed (`current`) is not a link.
+ */
+function expectedRow(submission, index, { current = false } = {}) {
   const site = submission.sites[index]
   const workItem = submission.workItems[index]
   return {
     reference: workItem.applicationReference,
-    link: `/work-items/${workItem.id}`,
+    link: current ? null : `/work-items/${workItem.id}`,
     site: `${site.siteName} (${site.orsId})`,
     type: TYPE,
     charge: CHARGE,
@@ -75,18 +78,18 @@ describe('RA-770 Related change applications tab', () => {
       // as ra-769-accreditation-summary-tab asserts it.
       expect(await workItemDetail.relatedAccreditationRows()).toEqual([
         ['Accreditation number', 'A26ER9999999999PL'],
-        ['Status', 'Granted'],
+        ['Accreditation status', 'Granted'],
         ['Accreditation start date', '1 January 2026'],
         ['Accreditation year', '2026']
       ])
     })
 
-    it('AC1: lists this request first, then the rest in reference order, each linked', async () => {
+    it('AC1: lists this request first and not linked, then the rest in reference order, each linked', async () => {
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
         'Related change applications (3)'
       )
       expect(await workItemDetail.relatedRequestsRows()).toEqual([
-        expectedRow(submission, 1),
+        expectedRow(submission, 1, { current: true }),
         expectedRow(submission, 0),
         expectedRow(submission, 2)
       ])
@@ -185,7 +188,7 @@ describe('RA-770 Related change applications tab', () => {
         'Related change applications (1)'
       )
       expect(await workItemDetail.relatedRequestsRows()).toEqual([
-        expectedRow(submission, 0)
+        expectedRow(submission, 0, { current: true })
       ])
       await expect(workItemDetail.relatedRequestsPagination()).not.toExist()
     })

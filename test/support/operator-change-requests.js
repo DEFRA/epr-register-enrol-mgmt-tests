@@ -36,9 +36,11 @@ import {
   FINAL_ITEM_STATUSES,
   OPERATOR_DATABASE,
   changesPath as organisationChangesPath,
+  checkAccreditedSitesAgree,
   deleteChangeRequests,
   findSeededAccreditation,
   getChangeRequests as getOrganisationChangeRequests,
+  rollBackGrants,
   storedItem as storedOrganisationItem,
   withMongo
 } from './operator-journey-store.js'
@@ -58,11 +60,13 @@ export const ROTTERDAM = { siteId: 901914, orsId: '009' }
 
 /**
  * RA-769. Seeded on 50019's accreditation, registered only and outside the EU
- * and OECD, so a request for it must carry its coordinates, operation codes
- * and conditions of export, and BES evidence while those are not met. Granting
+ * and OECD, so a request for it must carry its coordinates, operation codes,
+ * Basel/OECD code and rejected-loads arrangements (RA-667: as re-accreditation
+ * requires), and BES evidence. 50019 is a Plastic exporter, so (RA-667) it is never asked
+ * about conditions of export, which only steel and aluminium answer. Granting
  * it writes all of those onto the site (and locks them), so a rerun needs them
  * taken off again: `pristine` is the seeded state that
- * resetInYearChangeOrganisation({ site }) puts back.
+ * resetInYearChangeOrganisation puts back.
  */
 export const DELHI = {
   siteId: 901911,
@@ -71,11 +75,14 @@ export const DELHI = {
   answers: {
     coordinates: '28.6139, 77.2090',
     operationCodes: ['R3'],
-    conditionsOfExport: false
+    baselCodes: ['B3011'],
+    rejectedLoadsArrangements: 'Returned to the UK by the original carrier.'
   },
   pristine: {
     coordinates: null,
     operationCodes: [],
+    code1: null,
+    repatriatedLoads: null,
     conditionsOfExport: null,
     besEvidence: null
   }
@@ -94,43 +101,111 @@ export const findInYearChangeAccreditation = () =>
   findSeededAccreditation(IN_YEAR_CHANGE_ORGANISATION_ID)
 
 /**
- * Deletes 50019's change requests, the add-ORS work items case management
- * raised for them and the submissions those came in, and puts `siteId` back
- * to registered only on the accreditation application, as the seed leaves
- * it. Only the legacy application: the root stack runs without dual-write,
- * so the domain model holds no grant.
- *
- * RA-769: a site that was not seeded complete (DELHI) also has the answers
- * and BES evidence a grant wrote taken off again: pass its `pristine` values.
+ * The ORSs the dev seed leaves registered only on 50019's accreditation,
+ * which a grant accredits, with each one's `pristine` seeded answers that a
+ * grant may have written over (the fe-tests @monorepo specs grant Lyon and
+ * Izmir).
  */
-export async function resetInYearChangeOrganisation({ siteId, pristine = {} }) {
+const REGISTERED_ONLY_SITES = [
+  { siteId: 901910, orsId: '005', pristine: {} },
+  ROTTERDAM,
+  DELHI,
+  {
+    siteId: 901912,
+    orsId: '007',
+    pristine: { operationCodes: [], conditionsOfExport: null }
+  }
+]
+const REGISTERED_ONLY_ORS_IDS = REGISTERED_ONLY_SITES.map((site) => site.orsId)
+
+/**
+ * Deletes 50019's change requests, the add-ORS work items case management
+ * raised for them and the submissions those came in, and puts every ORS the
+ * seed leaves registered only (Lyon 005, Delhi 006, Izmir 007, Rotterdam 009)
+ * back as the seed leaves it: on the accreditation applications, registered
+ * only, with any answers and BES evidence a grant wrote taken off again
+ * (RA-769: DELHI's `pristine`), and, when dual-write is on (as on the root
+ * stack), in the domain model, by rolling those ORSs' versions and the
+ * Accreditation's back to before the first grant
+ * (epr-register-enrol-bnb.29). The Accreditation holds every ORS's grant, so
+ * all of them are put back together, and the application and the model
+ * agree again. Anything unexpected in the model, or any of those ORSs the two
+ * still disagree on, fails the reset: a spec run after it would otherwise
+ * start from stale grant state.
+ */
+export async function resetInYearChangeOrganisation() {
   const organisationId = IN_YEAR_CHANGE_ORGANISATION_ID
-  const pristineSet = Object.fromEntries(
-    Object.entries(pristine).map(([field, value]) => [
-      `overseasSites.sites.$[site].${field}`,
-      value
-    ])
-  )
   return withMongo(async (client) => {
+    const operator = client.db(OPERATOR_DATABASE)
     const deleted = await deleteChangeRequests(client, organisationId, [
       TYPE_ID
     ])
-    const applications = await client
-      .db(OPERATOR_DATABASE)
-      .collection('accreditationApplications')
-      .updateMany(
-        { organisationId, 'overseasSites.sites.siteId': siteId },
-        {
-          $set: {
-            'overseasSites.sites.$[site].selected': false,
-            ...pristineSet
-          },
-          $unset: { 'overseasSites.sites.$[site].validFrom': '' }
-        },
-        { arrayFilters: [{ 'site.siteId': siteId }] }
+    const applications = operator.collection('accreditationApplications')
+    let applicationsChanged = 0
+    for (const { siteId, pristine = {} } of REGISTERED_ONLY_SITES) {
+      const pristineSet = Object.fromEntries(
+        Object.entries(pristine).map(([field, value]) => [
+          `overseasSites.sites.$[site].${field}`,
+          value
+        ])
       )
+      applicationsChanged += (
+        await applications.updateMany(
+          { organisationId, 'overseasSites.sites.siteId': siteId },
+          {
+            $set: {
+              'overseasSites.sites.$[site].selected': false,
+              ...pristineSet
+            },
+            $unset: { 'overseasSites.sites.$[site].validFrom': '' }
+          },
+          { arrayFilters: [{ 'site.siteId': siteId }] }
+        )
+      ).modifiedCount
+    }
 
-    return { ...deleted, applications: applications.modifiedCount }
+    const mismatches = []
+    let orsVersions = 0
+    let accreditationVersions = 0
+    const migrated = await applications
+      .find({ organisationId, accreditationEntityId: { $exists: true } })
+      .toArray()
+    for (const application of migrated) {
+      if (application.registrationEntityId) {
+        for (const orsId of REGISTERED_ONLY_ORS_IDS) {
+          orsVersions += await rollBackGrants(
+            operator.collection('overseasSiteVersions'),
+            { registrationId: application.registrationEntityId, orsId },
+            `ORS ${orsId}`,
+            mismatches
+          )
+        }
+      }
+      accreditationVersions += await rollBackGrants(
+        operator.collection('accreditationVersions'),
+        { entityId: application.accreditationEntityId },
+        'Accreditation',
+        mismatches
+      )
+      await checkAccreditedSitesAgree(
+        operator,
+        application._id,
+        REGISTERED_ONLY_ORS_IDS,
+        mismatches
+      )
+    }
+    if (mismatches.length > 0) {
+      throw new Error(
+        `resetInYearChangeOrganisation left org ${organisationId} with ${mismatches.length} domain model mismatch(es), so later specs would see stale grant state:\n  ${mismatches.join('\n  ')}`
+      )
+    }
+
+    return {
+      ...deleted,
+      applications: applicationsChanged,
+      orsVersions,
+      accreditationVersions
+    }
   })
 }
 
@@ -206,7 +281,8 @@ export async function waitForChangeRequestItemStatus(item, status) {
  * submittedAt, besFile }.
  *
  * RA-769: a site that needs more than adding (DELHI) takes `answers`
- * (its coordinates, operation codes and conditions of export) and
+ * (its coordinates, operation codes, Basel/OECD codes and rejected-loads
+ * arrangements) and
  * `besEvidence` ({ filename, content }, one PDF uploaded through that
  * backend and cdp-uploader, as the operator's page does), sent before the
  * submit. The uploaded file's record is returned as `besFile`.

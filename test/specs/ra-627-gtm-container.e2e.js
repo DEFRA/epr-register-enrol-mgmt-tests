@@ -41,6 +41,17 @@ function readTag() {
   })
 }
 
+// Whether management-fe runs in development (as on the monorepo's root
+// stack), serving its scripts from source rather than the built bundle.
+function servesSourceAssets() {
+  return browser.execute(
+    () =>
+      document.querySelector(
+        'script[type="module"][src*="/public/src/client/javascripts/application.js"]'
+      ) !== null
+  )
+}
+
 async function expectNoTag() {
   expect(await readTag()).toEqual({
     containerId: null,
@@ -104,8 +115,14 @@ describe('Google Tag Manager container', () => {
     expect(tag.tags).toEqual([`${GTM_LIBRARY}${tag.containerId}`])
     expect(tag.tagsOutsideHead).toBe(0)
     // Resolved through the Vite manifest, not the source path dev mode serves.
+    // The monorepo's root stack runs management-fe in development, which
+    // serves every script from source (epr-register-enrol-bnb.30).
     expect(tag.bundles).toEqual([
-      expect.stringMatching(/\/public\/assets\/analytics-[\w-]+\.js$/)
+      (await servesSourceAssets())
+        ? expect.stringMatching(
+            /\/public\/src\/client\/javascripts\/analytics\.js$/
+          )
+        : expect.stringMatching(/\/public\/assets\/analytics-[\w-]+\.js$/)
     ])
     expect(await takeCspViolations()).toEqual([])
   })
@@ -126,6 +143,11 @@ describe('Google Tag Manager container', () => {
     await startUnanswered()
 
     await $('[data-testid="cookie-banner-reject"]').click()
+    // The choice is posted and the page reloaded: read the new page, not the
+    // one being left.
+    await expect(
+      $('[data-testid="cookie-banner-confirmation"]')
+    ).toBeDisplayed()
     await expectNoTag()
 
     await browser.url(PAGE)

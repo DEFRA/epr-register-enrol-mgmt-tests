@@ -131,7 +131,11 @@ skip everywhere else:
   404 for an item it does not hold, so a Path A add-ORS item can take a
   determination but never complete confirm applicant contact.
   ra-495-add-ors-status-push.e2e.js uses that to cover the failed push and
-  the retry.
+  the retry. Its check that an unsigned push gets a 401 is skipped (the run
+  log says so) where the run plays management-be unsigned
+  (`CASE_MANAGEMENT_PUSH_ENABLED` without `CASE_MANAGEMENT_PUSH_SECRET`, as
+  `wdio.local.conf.js` sets for the monorepo root's stack): that backend
+  runs as Development and trusts the case-management headers, so it answers 404.
 - **Path B for add-ORS** (`test/support/operator-change-requests.js`). An
   in-year change request submitted through that backend, which raises the
   add-ORS work item itself. It needs an accreditation with a registered
@@ -165,9 +169,8 @@ skip everywhere else:
   it deletes all of the org's change requests, including any made by hand
   on the stack, and their ORS work items and submissions, and puts ORSs 001
   and 002 back as the seed leaves them on the accreditation application.
-  When dual-write is on (it is off on the committed root stack; only a
-  local compose override turns it on), it also rolls the domain model's
-  versions of those ORSs and of the Accreditation back to before the first
+  With dual-write on (as on the root stack), it also rolls the domain
+  model's versions of those ORSs and of the Accreditation back to before the first
   grant, and says in the run log anything there it did not expect. It
   skips without `MONOREPO_MONGO_URL` or on a stack with no such org. The
   fe-tests @monorepo specs update-accredited-ors and review-ors-update use

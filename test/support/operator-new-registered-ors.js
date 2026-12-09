@@ -84,20 +84,36 @@ export async function waitForNewOrsItemStatus(itemId, status) {
   return item
 }
 
+/** RA-667: a New approved ORS's charge, in pence (£328.00). */
+export const NEW_APPROVED_ORS_CHARGE_PENCE = 32800
+
 /**
- * As the operator: adds a new ORS with `details` (newOrsDetails) to the
- * registration's change request and submits it, with nothing to pay, so that
- * backend gives it its ORS id and raises its New registered ORS work item.
- * Returns
- *
- *   { id, itemId, orsId, reference, details }
- *
- * where `id` is the case management work item id and `reference` its
- * IYC-ORS application reference.
+ * RA-667: the accreditation answers a New approved ORS needs on a Plastic
+ * accreditation (no conditions of export, which are steel and aluminium only;
+ * Portugal is in the EU, so no BES evidence either).
  */
-export async function submitNewRegisteredOrs(details) {
+export const accreditationAnswers = {
+  baselCodes: ['B3011'],
+  rejectedLoadsArrangements: 'Returned to the UK by the original carrier.'
+}
+
+/** RA-667: a complete interim site, as the operator's interim steps save it. */
+export const interimSiteDetails = (siteName) => ({
+  siteName,
+  addressLine1: '1 Calle Mayor',
+  townOrCity: 'Vigo',
+  country: 'Spain',
+  contactName: 'Luis Perez',
+  contactEmail: 'luis.perez@example.com',
+  contactPhone: '+34 986 000 000',
+  operationCodes: ['R13']
+})
+
+// Adds a new ORS with `details` to the registration's draft change request,
+// returning its item id.
+async function addNewOrs(details) {
   const { siteName, ...rest } = details
-  const started = expectStatus(
+  const { itemId } = expectStatus(
     await operatorBackendRequest(
       'POST',
       registrationPath('/requests/current/new-sites'),
@@ -106,7 +122,6 @@ export async function submitNewRegisteredOrs(details) {
     [200, 201],
     `start new ORS ${siteName}`
   ).body
-  const { itemId } = started
   expectStatus(
     await operatorBackendRequest(
       'PATCH',
@@ -116,6 +131,13 @@ export async function submitNewRegisteredOrs(details) {
     200,
     `give new ORS ${siteName} its details`
   )
+  return itemId
+}
+
+// Submits the registration's draft (with `paymentReference` when it has a
+// charge) and returns the submitted item with `itemId`, with its case
+// management work item id.
+async function submitNewOrs(itemId, details, { paymentReference } = {}) {
   expectStatus(
     await operatorBackendRequest(
       'POST',
@@ -124,12 +146,13 @@ export async function submitNewRegisteredOrs(details) {
         body: {
           fullName: 'E2E Submitter',
           jobTitle: 'Tester',
-          email: SIMULATED_DELIVERED_EMAIL
+          email: SIMULATED_DELIVERED_EMAIL,
+          ...(paymentReference ? { paymentReference } : {})
         }
       }
     ),
     200,
-    `submit the change request for new ORS ${siteName}`
+    `submit the change request for new ORS ${details.siteName}`
   )
 
   const item = await getNewOrsItem(itemId)
@@ -152,4 +175,93 @@ export async function submitNewRegisteredOrs(details) {
     reference: item.caseManagementReference,
     details
   }
+}
+
+/**
+ * As the operator: adds a new ORS with `details` (newOrsDetails) to the
+ * registration's change request, answers No to "add it to an existing
+ * accreditation?" (50025 is accredited, so the answer is required: RA-667
+ * po9.19), and submits it, with nothing to pay, so that backend gives it its
+ * ORS id and raises its New registered ORS work item.
+ * Returns
+ *
+ *   { id, itemId, orsId, reference, details }
+ *
+ * where `id` is the case management work item id and `reference` its
+ * IYC-ORS application reference.
+ */
+export async function submitNewRegisteredOrs(details) {
+  return submitNewOrs(await addNewOrs({ ...details, selected: false }), details)
+}
+
+/**
+ * RA-667. As the operator: adds a new ORS with `details` (newOrsDetails),
+ * answers Yes to "add it to an existing accreditation?" (`selected`), gives
+ * it the accreditation answers and `interimSites` (interimSiteDetails), and
+ * submits it with a payment reference for its £328.00, so that backend
+ * raises its New approved ORS work item. Returns what
+ * submitNewRegisteredOrs does, plus the `paymentReference`.
+ */
+export async function submitNewApprovedOrs(
+  details,
+  { interimSites = [] } = {}
+) {
+  const itemId = await addNewOrs(details)
+  expectStatus(
+    await operatorBackendRequest(
+      'PATCH',
+      registrationPath(`/requests/current/new-sites/${itemId}`),
+      { body: { selected: true, ...accreditationAnswers } }
+    ),
+    200,
+    `add new ORS ${details.siteName} to the accreditation`
+  )
+  for (const interim of interimSites) {
+    expectStatus(
+      await operatorBackendRequest(
+        'POST',
+        registrationPath(`/requests/current/new-sites/${itemId}/interim-sites`),
+        { body: interim }
+      ),
+      200,
+      `add interim site ${interim.siteName} to new ORS ${details.siteName}`
+    )
+  }
+  const paymentReference = `E2E-IYC-${Date.now()}`
+  return {
+    ...(await submitNewOrs(itemId, details, { paymentReference })),
+    paymentReference
+  }
+}
+
+/**
+ * RA-667. As the operator: answers a query on a new ORS item, on the
+ * registration's item routes (a new ORS isn't on an accreditation until it is
+ * granted), changing `answers` (editable ORS fields only), then resubmits it.
+ */
+export async function respondToNewOrsQuery(itemId, answers) {
+  expectStatus(
+    await operatorBackendRequest(
+      'PATCH',
+      registrationPath(`/items/${itemId}/answers`),
+      { body: answers }
+    ),
+    200,
+    `answer the query on new ORS item ${itemId}`
+  )
+  expectStatus(
+    await operatorBackendRequest(
+      'POST',
+      registrationPath(`/items/${itemId}/resubmit`),
+      {
+        body: {
+          fullName: 'E2E Responder',
+          jobTitle: 'Tester',
+          email: SIMULATED_DELIVERED_EMAIL
+        }
+      }
+    ),
+    200,
+    `resubmit queried new ORS item ${itemId}`
+  )
 }

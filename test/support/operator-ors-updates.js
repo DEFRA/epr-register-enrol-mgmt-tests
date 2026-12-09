@@ -18,9 +18,8 @@
  * `resetInYearUpdateOrganisation` deletes 50025's change requests (and the
  * work items and submissions they raised) and puts ORSs 001 and 002 back as
  * the seed leaves them, on the accreditation application. When dual-write is
- * on (it is off on the committed root stack; only a local compose override
- * turns it on, and then the first write migrates the application), it also
- * rolls the domain model's versions of those ORSs and of the Accreditation
+ * on (as on the root stack; the first write migrates the application), it
+ * also rolls the domain model's versions of those ORSs and of the Accreditation
  * back to before the first grant. The seed's copy is kept here, rather than a
  * snapshot taken before the spec, so a run killed before its `after` hook is
  * still put right by the next; keep it in step with the seed. That needs the
@@ -42,6 +41,7 @@ import {
   deleteChangeRequests,
   findSeededAccreditation,
   getChangeRequests as getOrganisationChangeRequests,
+  rollBackGrants,
   storedItem,
   withMongo
 } from './operator-journey-store.js'
@@ -270,78 +270,6 @@ function seededSites(application, seeded) {
       ? { ...seed, overseasSiteEntityId: site.overseasSiteEntityId }
       : seed
   })
-}
-
-// The versions a grant writes: an add or an update (ChangeRequestGranted) and,
-// RA-676, a withdrawal (ChangeRequestWithdrawalGranted).
-const GRANTED_REASONS = [
-  'ChangeRequestGranted',
-  'ChangeRequestWithdrawalGranted'
-]
-const CURRENT_VALID_TO = new Date('9999-12-31T23:59:59.999Z')
-
-/**
- * Rolls a domain model entity (`filter` picks its versions) back to the
- * version before its first grant one (ChangeRequestGranted or, RA-676, ChangeRequestWithdrawalGranted): deletes that grant and
- * every version after it (a version written on top of a grant carries the
- * grant's changes) and makes the version before current again. Returns how
- * many it deleted. Anything unexpected (a non-grant version on top of a
- * grant, no version before the grant, not exactly one current version, a
- * current version that is itself a grant) is pushed onto `mismatches`. An
- * entity with no versions (not migrated) is left alone.
- */
-async function rollBackGrants(versions, filter, label, mismatches) {
-  if ((await versions.countDocuments(filter)) === 0) {
-    return 0
-  }
-  let deleted = 0
-  const [firstGrant] = await versions
-    .find({ ...filter, 'lastChange.reason': { $in: GRANTED_REASONS } })
-    .sort({ version: 1 })
-    .limit(1)
-    .toArray()
-  if (firstGrant) {
-    const onTop = await versions
-      .find({
-        ...filter,
-        version: { $gt: firstGrant.version },
-        'lastChange.reason': { $nin: GRANTED_REASONS }
-      })
-      .toArray()
-    for (const version of onTop) {
-      mismatches.push(
-        `${label} version ${version.version} (${version.lastChange?.reason}) was written on top of a grant and is deleted with it`
-      )
-    }
-    deleted = (
-      await versions.deleteMany({
-        ...filter,
-        version: { $gte: firstGrant.version }
-      })
-    ).deletedCount
-    const [before] = await versions
-      .find(filter)
-      .sort({ version: -1 })
-      .limit(1)
-      .toArray()
-    if (before) {
-      await versions.updateOne(
-        { _id: before._id },
-        { $set: { isCurrent: true, validTo: CURRENT_VALID_TO } }
-      )
-    } else {
-      mismatches.push(`${label} has no version before its first grant`)
-    }
-  }
-  const current = await versions.find({ ...filter, isCurrent: true }).toArray()
-  if (current.length !== 1) {
-    mismatches.push(`${label} has ${current.length} current versions`)
-  } else if (GRANTED_REASONS.includes(current[0].lastChange?.reason)) {
-    mismatches.push(
-      `${label} version ${current[0].version}, now current, is a grant`
-    )
-  }
-  return deleted
 }
 
 /** That backend's own record of the item's case management work item id. */

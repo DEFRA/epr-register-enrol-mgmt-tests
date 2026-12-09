@@ -119,6 +119,8 @@ describe('analytics cookie consent', () => {
       await $(
         `[data-testid="cookie-banner-${first === 'accepted' ? 'accept' : 'reject'}"]`
       ).click()
+      // The choice is posted and the page reloaded with the cookie set.
+      await expect(confirmation()).toBeDisplayed()
       expect(await consentCookieValue()).toBe(first)
 
       await $('[data-testid="footer-cookies"]').click()

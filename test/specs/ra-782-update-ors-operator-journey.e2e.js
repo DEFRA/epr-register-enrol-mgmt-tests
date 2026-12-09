@@ -159,7 +159,7 @@ describeIfMonorepoMongo(
         // RA-782 AC6: valid from the day it was approved (UK), which
         // management-be sends on the confirm contact push.
         expect(String(item.validFrom).slice(0, 10)).toBe(approvedOn)
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
         expect(site.pendingRequestId).toBeNull()
         expect(site.site.siteName).toBe(NEW_NAME)
       })
@@ -192,7 +192,7 @@ describeIfMonorepoMongo(
 
         const { item, site } = await getOrsUpdateItem(update)
         expect(item.status).toBe('Rejected')
-        expect(site.accreditationStatus).toBe('Accredited')
+        expect(site.accreditationStatus).toBe('Approved')
         expect(site.pendingRequestId).toBeNull()
         expect(site.site.townOrCity).toBe(PORTO.townOrCity)
       })

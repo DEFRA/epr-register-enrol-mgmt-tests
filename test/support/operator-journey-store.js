@@ -145,3 +145,113 @@ export async function deleteChangeRequests(client, organisationId, typeIds) {
     submissions: submissions.deletedCount
   }
 }
+
+// The versions a grant writes: an add or an update (ChangeRequestGranted) and,
+// RA-676, a withdrawal (ChangeRequestWithdrawalGranted).
+const GRANTED_REASONS = [
+  'ChangeRequestGranted',
+  'ChangeRequestWithdrawalGranted'
+]
+const CURRENT_VALID_TO = new Date('9999-12-31T23:59:59.999Z')
+
+/**
+ * Rolls a domain model entity (`filter` picks its versions) back to the
+ * version before its first grant one (ChangeRequestGranted or, RA-676, ChangeRequestWithdrawalGranted): deletes that grant and
+ * every version after it (a version written on top of a grant carries the
+ * grant's changes) and makes the version before current again. Returns how
+ * many it deleted. Anything unexpected (a non-grant version on top of a
+ * grant, no version before the grant, not exactly one current version, a
+ * current version that is itself a grant) is pushed onto `mismatches`. An
+ * entity with no versions (not migrated) is left alone.
+ */
+export async function rollBackGrants(versions, filter, label, mismatches) {
+  if ((await versions.countDocuments(filter)) === 0) {
+    return 0
+  }
+  let deleted = 0
+  const [firstGrant] = await versions
+    .find({ ...filter, 'lastChange.reason': { $in: GRANTED_REASONS } })
+    .sort({ version: 1 })
+    .limit(1)
+    .toArray()
+  if (firstGrant) {
+    const onTop = await versions
+      .find({
+        ...filter,
+        version: { $gt: firstGrant.version },
+        'lastChange.reason': { $nin: GRANTED_REASONS }
+      })
+      .toArray()
+    for (const version of onTop) {
+      mismatches.push(
+        `${label} version ${version.version} (${version.lastChange?.reason}) was written on top of a grant and is deleted with it`
+      )
+    }
+    deleted = (
+      await versions.deleteMany({
+        ...filter,
+        version: { $gte: firstGrant.version }
+      })
+    ).deletedCount
+    const [before] = await versions
+      .find(filter)
+      .sort({ version: -1 })
+      .limit(1)
+      .toArray()
+    if (before) {
+      await versions.updateOne(
+        { _id: before._id },
+        { $set: { isCurrent: true, validTo: CURRENT_VALID_TO } }
+      )
+    } else {
+      mismatches.push(`${label} has no version before its first grant`)
+    }
+  }
+  const current = await versions.find({ ...filter, isCurrent: true }).toArray()
+  if (current.length !== 1) {
+    mismatches.push(`${label} has ${current.length} current versions`)
+  } else if (GRANTED_REASONS.includes(current[0].lastChange?.reason)) {
+    mismatches.push(
+      `${label} version ${current[0].version}, now current, is a grant`
+    )
+  }
+  return deleted
+}
+
+/**
+ * epr-register-enrol-bnb.29: where the application has been migrated to the
+ * domain model, pushes onto `mismatches` each of its ORSs with `orsIds` that
+ * the legacy application and the model's current Accreditation disagree on:
+ * selected (accredited) on the one but with no entry on the other, or the
+ * other way round.
+ */
+export async function checkAccreditedSitesAgree(
+  operator,
+  applicationId,
+  orsIds,
+  mismatches
+) {
+  const application = await operator
+    .collection('accreditationApplications')
+    .findOne({ _id: applicationId })
+  if (!application?.accreditationEntityId) {
+    return
+  }
+  const accreditation = await operator
+    .collection('accreditationVersions')
+    .findOne({ entityId: application.accreditationEntityId, isCurrent: true })
+  const entries = accreditation?.accreditationOverseasSites ?? []
+  for (const site of application.overseasSites?.sites ?? []) {
+    if (!orsIds.includes(site.orsId) || !site.overseasSiteEntityId) {
+      continue
+    }
+    const inModel = entries.some((entry) =>
+      entry.overseasSiteId?.equals(site.overseasSiteEntityId)
+    )
+    if (inModel !== (site.selected === true)) {
+      mismatches.push(
+        `ORS ${site.orsId} is ${site.selected ? '' : 'not '}selected on the application but ${inModel ? 'is' : 'is not'} on the Accreditation`
+      )
+    }
+  }
+}

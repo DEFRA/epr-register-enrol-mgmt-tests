@@ -287,7 +287,7 @@ describeIfMonorepoMongo(
         // Not the monorepo's root stack: no seeded in-year change accreditation.
         this.skip()
       }
-      await resetInYearChangeOrganisation({ siteId: site.siteId })
+      await resetInYearChangeOrganisation()
       await login.login()
 
       request = await submitAddOverseasSiteChangeRequest({
@@ -304,7 +304,7 @@ describeIfMonorepoMongo(
 
     after(async () => {
       if (applicationId) {
-        await resetInYearChangeOrganisation({ siteId: site.siteId })
+        await resetInYearChangeOrganisation()
         await login.logout()
       }
     })
@@ -342,7 +342,7 @@ describeIfMonorepoMongo(
       expect(new Date(item.validFrom).toISOString()).toBe(
         `${isoDate(corrected)}T00:00:00.000Z`
       )
-      expect(ors.accreditationStatus).toBe('Accredited')
+      expect(ors.accreditationStatus).toBe('Approved')
     })
   }
 )

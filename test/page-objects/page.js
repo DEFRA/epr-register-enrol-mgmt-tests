@@ -14,6 +14,40 @@ export const VIEWPORTS = {
   desktop: { width: 1280, height: 1024 }
 }
 
+// Per worker, so per browser session: the widths the window could not be
+// resized to, which go straight to emulation after the first try, and whether
+// the page is being emulated now.
+const unreachableWidths = new Set()
+let emulating = false
+
+/**
+ * Gives the page a `width` x `height` viewport through Chrome's device metrics
+ * emulation (the DevTools protocol, through chromedriver), whatever the window
+ * size. It lasts across navigations and reloads until cleared.
+ */
+async function emulateViewport(width, height) {
+  try {
+    await browser.sendCommand('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 0,
+      mobile: false
+    })
+  } catch (error) {
+    throw new Error(
+      `The window cannot be resized to ${width}px and the browser cannot emulate it (Chrome's DevTools protocol): ${error.message}`
+    )
+  }
+  emulating = true
+}
+
+async function clearEmulatedViewport() {
+  if (emulating) {
+    await browser.sendCommand('Emulation.clearDeviceMetricsOverride', {})
+    emulating = false
+  }
+}
+
 class Page {
   get pageHeading() {
     return $('h1')
@@ -67,7 +101,9 @@ class Page {
    * slightly smaller than the number asked for (chrome, scrollbars). The
    * responsive assertions below therefore all measure against the actual
    * `window.innerWidth` read back from the page rather than the requested
-   * width — otherwise they would report phantom overflow on every run.
+   * width — otherwise they would report phantom overflow on every run. Where
+   * the window cannot go that narrow, the width is emulated instead (see
+   * `emulateViewport`); the next `setViewport` clears that.
    *
    * Specs that resize MUST restore the desktop viewport in an `after` hook:
    * the window size is per-session, not per-spec, so a spec that leaves the
@@ -78,14 +114,37 @@ class Page {
     if (!width) {
       throw new Error(`Unknown viewport "${name}"`)
     }
+    await clearEmulatedViewport()
     await browser.setWindowSize(width, height)
     // Layout is recalculated asynchronously after a resize; poll until the
     // page reports a viewport at (or below) the requested width so callers
     // never measure a half-applied layout.
-    await browser.waitUntil(async () => (await this.viewportWidth()) <= width, {
-      timeout: 5000,
-      timeoutMsg: `Expected the viewport to resize to ${width}px`
-    })
+    if (!unreachableWidths.has(width) && (await this.reachesWidth(width))) {
+      return
+    }
+    // epr-register-enrol-bnb.30: Chrome will not make a window that narrow on
+    // some hosts (headless Chrome on Windows stops at about 500px), so the
+    // page is given the width through Chrome's device metrics emulation
+    // instead, which lays it out exactly as a window that size would.
+    unreachableWidths.add(width)
+    await emulateViewport(width, height)
+    if (!(await this.reachesWidth(width))) {
+      throw new Error(
+        `Expected the viewport to resize to ${width}px, by window or emulation`
+      )
+    }
+  }
+
+  async reachesWidth(width) {
+    try {
+      await browser.waitUntil(
+        async () => (await this.viewportWidth()) <= width,
+        { timeout: 5000, interval: 100 }
+      )
+      return true
+    } catch {
+      return false
+    }
   }
 
   async resetViewport() {
