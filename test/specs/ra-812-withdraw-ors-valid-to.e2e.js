@@ -94,7 +94,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
 
     await login.login()
     for (const item of [approval, refusal]) {
-      await dulyMake(item.id)
+      await dulyMake(item.id, { paymentDate: false })
       await startAssessment(item.id)
     }
     await workItems.openWorkItem(approval.id)
@@ -390,7 +390,7 @@ describeIfMonorepoMongo(
         applicationId,
         site: GDANSK
       })
-      await dulyMake(withdrawal.id)
+      await dulyMake(withdrawal.id, { paymentDate: false })
       await waitForOrsUpdateItemStatus(withdrawal, 'DulyMade')
       await startAssessment(withdrawal.id)
       await workItems.openWorkItem(withdrawal.id)

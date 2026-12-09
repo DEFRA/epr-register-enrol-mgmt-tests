@@ -44,9 +44,10 @@ const TAB_KEYS = [
  *             that approval removes them
  *   assign    AC3: assign, reassign, unassign, and change the due date; each
  *             is in Application history
- *   duly make AC4: a payment date to enter, "-" for the charge and payment
- *             reference, the related change requests, then the payment date
- *             and due date in the header
+ *   duly make AC4: no payment date to enter, "-" for the charge and payment
+ *             reference, the related change requests, then "-" for the
+ *             payment date and the due date (12 weeks from the day it is
+ *             duly made) in the header
  *   approve   AC5: the caseworker enters the effective date, which may be
  *             in the future
  *   refuse    AC7: refuse the other withdrawal
@@ -131,7 +132,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
         expect.stringMatching(/^Location: .+/),
         'Material: Plastic',
         `Charge: ${NO_PAYMENT}`,
-        expect.stringMatching(/^Payment date: /),
+        `Payment date: ${NO_PAYMENT}`,
         `Submitted by: ${ADD_ORS_SUBMITTED_BY.fullName}`,
         `Submitted on: ${dateAdded}`
       ])
@@ -221,11 +222,14 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
   })
 
   describe('AC4: duly making', () => {
-    it('asks for a payment date, shows "-" for the charge', async () => {
+    it('asks for no payment date, shows "-" for the charge', async () => {
       await workItems.openWorkItem(approval.workItem.id)
       await detail.clickDulyMake()
       await dulyMaking.assertOnPage()
-      await expect(dulyMaking.paymentDateGroup()).toExist()
+      await expect(dulyMaking.paymentDateGroup()).not.toExist()
+      await expect(dulyMaking.lead()).toHaveText(
+        'There is no charge for this application, so there is no payment date to add.'
+      )
       expect(await dulyMaking.chargeAmountText()).toBe(NO_PAYMENT)
       expect(await dulyMaking.paymentReferenceText()).toBe(NO_PAYMENT)
     })
@@ -242,25 +246,21 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       }
     })
 
-    it('duly makes it with a payment date', async () => {
-      await dulyMaking.setPaymentDate({
-        day: String(new Date().getUTCDate()),
-        month: String(new Date().getUTCMonth() + 1),
-        year: String(new Date().getUTCFullYear())
-      })
+    it('duly makes it with nothing entered', async () => {
       await dulyMaking.submit()
       await dulyMaking.waitForDetailUrl(approval.workItem.id)
       await detail.assertState('Duly made')
       const { payload } = await getWorkItem(approval.workItem.id)
-      expect(payload.paymentDate).toBeTruthy()
+      expect(payload.paymentDate ?? null).toBeNull()
     })
 
-    // AC4b: the header takes the payment date entered (today's), and the
-    // SLA clock starts from it, so the due date is no longer blank.
-    it('shows the payment date and the due date in the header', async () => {
+    // AC4b: no payment date shows in the header, and the SLA clock (the same
+    // 12 weeks as re-accreditation) starts on the day it is duly made, so the
+    // due date is no longer blank.
+    it('shows "-" for the payment date and the due date in the header', async () => {
       await workItems.openWorkItem(approval.workItem.id)
       await expect(detail.caseHeaderFieldByKey('payment-date')).toHaveText(
-        dateAdded
+        NO_PAYMENT
       )
       expect((await detail.caseHeaderFieldText('dueOn')).trim()).not.toBe(
         NO_VALUE
@@ -272,6 +272,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await detail.gotoAudit()
       await detail.expandAllAuditEntryDetails()
       await detail.assertAuditDetailRow('action-applied', 'Action', 'Duly make')
+      await detail.waitForAuditEntryCount('sla-clock-started', 1)
     })
   })
 
@@ -328,7 +329,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
 
   describe('AC7: refusal', () => {
     before(async () => {
-      await dulyMake(refusal.workItem.id)
+      await dulyMake(refusal.workItem.id, { paymentDate: false })
     })
 
     // AC3: changing the due date from Duly made assigns the caller and starts
