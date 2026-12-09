@@ -3,7 +3,7 @@
 # This template provides comparable infrastructure to the real environment.
 #   - mongodb
 #   - redis
-#   - floci (s3, sqs, sns - LocalStack-compatible)
+#   - floci (s3, sqs, sns, dynamodb - LocalStack-compatible)
 #
 # Both mongo and floci have init scripts included for setting up resources
 # on startup. These scripts are in docker/scripts.
@@ -95,21 +95,22 @@ services:
   # download upload their fixture PDFs through it on every run
   # (test/support/cdp-uploader.js), so the test runner reaches it over its
   # published port. Uploads are scanned by its mock virus scanner.
+  # From 1.33.0 it keeps upload sessions in DynamoDB, not Redis: it needs
+  # DYNAMODB_ENDPOINT and the cdp-uploader-session table (see
+  # docker/scripts/localstack/10-setup-cdp-uploader.sh).
   cdp-uploader:
-    image: defradigital/cdp-uploader:${CDP_UPLOADER_VERSION:-latest}
+    image: defradigital/cdp-uploader:${CDP_UPLOADER_VERSION:-1.33.0}
     env_file:
       - ./docker/config/defaults.env
     environment:
       PORT: 7337
       NODE_ENV: development
-      # Its single-instance Redis client sends no credentials, so it has its
-      # own Redis rather than the password-protected one management-fe uses.
-      REDIS_HOST: cdp-uploader-redis
       USE_SINGLE_INSTANCE_CACHE: true
       MOCK_VIRUS_SCAN_ENABLED: true
       MOCK_VIRUS_RESULT_DELAY: 1
       SQS_ENDPOINT: http://floci:4566
       S3_ENDPOINT: http://floci:4566
+      DYNAMODB_ENDPOINT: http://floci:4566
       SQS_SCAN_RESULTS: http://floci:4566/000000000000/cdp-clamav-results
       SQS_SCAN_RESULTS_CALLBACK: http://floci:4566/000000000000/cdp-uploader-scan-results-callback.fifo
       SQS_DOWNLOAD_REQUESTS: http://floci:4566/000000000000/cdp-uploader-download-requests
@@ -118,18 +119,8 @@ services:
     depends_on:
       floci:
         condition: service_healthy
-      cdp-uploader-redis:
-        condition: service_healthy
     ports:
       - ${CDP_UPLOADER_PORT:-7337}:7337
-
-  cdp-uploader-redis:
-    image: redis:7
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'PING']
-      interval: 5s
-      start_period: 2s
-      retries: 5
 
   ################################################################################
   redis:
