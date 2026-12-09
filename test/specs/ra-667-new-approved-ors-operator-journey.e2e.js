@@ -65,7 +65,9 @@ const siteWithOrsId = (view, orsId) =>
  * operator journey's own pages.
  *
  * Runs only against the monorepo's root stack with MONOREPO_MONGO_URL set;
- * skipped anywhere else. ORDERING IS LOAD-BEARING: each step is one-way.
+ * skipped anywhere else. With it set, a missing seeded accreditation fails
+ * the run rather than skipping it. ORDERING IS LOAD-BEARING: each step is
+ * one-way.
  * Never run it alongside another 50025 spec.
  */
 describeIfMonorepoMongo(
@@ -84,11 +86,21 @@ describeIfMonorepoMongo(
       )
     }
 
-    before(async function () {
+    // A new ORS joins the accreditation and the registration only when it is
+    // granted (RA-667 AC10): until then neither lists its ORS id.
+    async function expectNotAdded(orsId) {
+      expect(await operatorSite(orsId)).toBeUndefined()
+      expect(siteWithOrsId(await getRegistrationView(), orsId)).toBeUndefined()
+    }
+
+    before(async () => {
       applicationId = await findInYearUpdateAccreditation()
       if (!applicationId) {
-        // Not the monorepo's root stack: no seeded in-year update accreditation.
-        this.skip()
+        // MONOREPO_MONGO_URL is set (describeIfMonorepoMongo), so this is the
+        // root stack: a missing seed must fail, not silently skip RA-667.
+        throw new Error(
+          `MONOREPO_MONGO_URL is set but org ${IN_YEAR_UPDATE_ORGANISATION_ID} has no seeded in-year update accreditation`
+        )
       }
       await reset()
       await login.login()
@@ -134,6 +146,10 @@ describeIfMonorepoMongo(
         ).toEqual([interim.siteName])
       })
 
+      it('leaves the ORS off the accreditation and the registration while it is Submitted', async () => {
+        await expectNotAdded(newOrs.orsId)
+      })
+
       it('shows the case as a New approved ORS with its £328.00 charge', async () => {
         await workItems.openWorkItem(newOrs.id)
         await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
@@ -148,16 +164,21 @@ describeIfMonorepoMongo(
         )
       })
 
-      it('duly making, with the payment date, reaches the operator journey', async () => {
+      it('duly making, with the payment date, reaches the operator journey and still adds nothing', async () => {
         await dulyMake(newOrs.id)
         await waitForNewOrsItemStatus(newOrs.itemId, 'DulyMade')
+        await expectNotAdded(newOrs.orsId)
       })
 
       it('approving with a Valid from date then confirming contact grants it from that date', async () => {
         await startAssessment(newOrs.id)
-        // logDecision enters today's UK date as Valid from.
-        await logDecision(newOrs.id, 'approved')
+        // Today's UK date, taken once and entered as Valid from, so a run that
+        // crosses midnight still expects the date it entered.
         validFrom = ukIsoDate(new Date())
+        const [year, month, day] = validFrom.split('-')
+        await logDecision(newOrs.id, 'approved', {
+          effectiveDate: { day: String(+day), month: String(+month), year }
+        })
         await confirmApplicantContact(newOrs.id)
         await workItems.openWorkItem(newOrs.id)
         await detail.assertReadOnlyOutcomePanel('Granted')
@@ -227,9 +248,7 @@ describeIfMonorepoMongo(
 
         await waitForNewOrsItemStatus(newOrs.itemId, 'Rejected')
         // Neither on the accreditation nor registered.
-        expect(await operatorSite(newOrs.orsId)).toBeUndefined()
-        const registrationView = await getRegistrationView()
-        expect(siteWithOrsId(registrationView, newOrs.orsId)).toBeUndefined()
+        await expectNotAdded(newOrs.orsId)
       })
     })
 

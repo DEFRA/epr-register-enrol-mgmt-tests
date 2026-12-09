@@ -130,7 +130,8 @@ const REGISTERED_ONLY_ORS_IDS = REGISTERED_ONLY_SITES.map((site) => site.orsId)
  * (epr-register-enrol-bnb.29). The Accreditation holds every ORS's grant, so
  * all of them are put back together, and the application and the model
  * agree again. Anything unexpected in the model, or any of those ORSs the two
- * still disagree on, is returned as `mismatches` and said in the run log.
+ * still disagree on, fails the reset: a spec run after it would otherwise
+ * start from stale grant state.
  */
 export async function resetInYearChangeOrganisation() {
   const organisationId = IN_YEAR_CHANGE_ORGANISATION_ID
@@ -194,9 +195,8 @@ export async function resetInYearChangeOrganisation() {
       )
     }
     if (mismatches.length > 0) {
-      // eslint-disable-next-line no-console -- say in the run log what the reset could not put right
-      console.warn(
-        `resetInYearChangeOrganisation: ${mismatches.length} domain model mismatch(es):\n  ${mismatches.join('\n  ')}`
+      throw new Error(
+        `resetInYearChangeOrganisation left org ${organisationId} with ${mismatches.length} domain model mismatch(es), so later specs would see stale grant state:\n  ${mismatches.join('\n  ')}`
       )
     }
 
@@ -204,8 +204,7 @@ export async function resetInYearChangeOrganisation() {
       ...deleted,
       applications: applicationsChanged,
       orsVersions,
-      accreditationVersions,
-      mismatches
+      accreditationVersions
     }
   })
 }
