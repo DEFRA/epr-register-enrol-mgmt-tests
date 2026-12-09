@@ -23,6 +23,18 @@ aws --endpoint-url="$ENDPOINT" sqs create-queue --region "$REGION" \
   --queue-name cdp-uploader-scan-results-callback.fifo \
   --attributes FifoQueue=true,ContentBasedDeduplication=true
 
+# The DynamoDB table cdp-uploader (1.33.0 on) keeps its upload sessions in.
+# Without it every POST /initiate fails with a 500. Matches cdp-uploader's own
+# compose/01-start-localstack.sh.
+aws --endpoint-url="$ENDPOINT" dynamodb create-table --region "$REGION" \
+  --table-name cdp-uploader-session \
+  --attribute-definitions AttributeName=id,AttributeType=S \
+  --key-schema AttributeName=id,KeyType=HASH \
+  --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1
+aws --endpoint-url="$ENDPOINT" dynamodb update-time-to-live --region "$REGION" \
+  --table-name cdp-uploader-session \
+  --time-to-live-specification Enabled=true,AttributeName=expiresAt
+
 # cdp-uploader's mock virus scanner listens on the mock-clamav queue for S3
 # event notifications about new quarantine objects. Without this wiring
 # nothing publishes to that queue and every upload stays "pending".
