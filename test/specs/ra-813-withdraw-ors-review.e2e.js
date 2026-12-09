@@ -329,7 +329,7 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
 
   describe('AC7: refusal', () => {
     before(async () => {
-      await dulyMake(refusal.workItem.id)
+      await dulyMake(refusal.workItem.id, { paymentDate: false })
     })
 
     // AC3: changing the due date from Duly made assigns the caller and starts
