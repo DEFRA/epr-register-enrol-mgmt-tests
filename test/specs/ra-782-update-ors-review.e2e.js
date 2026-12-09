@@ -41,7 +41,7 @@ const TAB_KEYS = [
  *   list      all three cards share one SUB reference, "(3 requests)"; an
  *             update's card reads "Update approved ORS"
  *   header    the site name and ORS id as the title, the application
- *             reference as the caption, no location, and no charge or
+ *             reference in the breadcrumb only (no caption), no location, and no charge or
  *             payment date: an update is never paid for
  *   tabs      the four in-year change tabs; Related change applications lists
  *             the add and both updates
@@ -141,9 +141,7 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
-      await expect(detail.caseHeaderFieldByKey('caption')).toHaveText(
-        workItem.applicationReference
-      )
+      await expect(detail.caseHeaderFieldByKey('caption')).not.toExist()
       await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference
       )

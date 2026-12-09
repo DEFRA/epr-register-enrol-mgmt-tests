@@ -37,7 +37,7 @@ const TAB_KEYS = [
  * operator backend sends it (see support/withdraw-overseas-site-api.js).
  *
  *   header    AC1: the site name and ORS id as the title, the application
- *             reference as the caption, no location, "-" for the charge and
+ *             reference in the breadcrumb only (no caption), no location, "-" for the charge and
  *             payment date
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
@@ -112,7 +112,8 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
-      await expect(detail.caseHeaderFieldByKey('caption')).toHaveText(
+      await expect(detail.caseHeaderFieldByKey('caption')).not.toExist()
+      await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference
       )
       await expect(detail.caseHeaderFieldByKey('location')).not.toExist()
