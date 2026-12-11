@@ -169,6 +169,12 @@ describe('RA-493 Duly Made payment information on the case header', () => {
       await workItems.openWorkItem(workItemId)
     })
 
+    it('records no payment date (RA-893)', async () => {
+      await expect(detail.caseHeaderField('paymentDate')).toHaveText(
+        PAYMENT_NOT_RECEIVED
+      )
+    })
+
     it('shows the hyphen for the charge rather than "Not received"', async () => {
       await expect(detail.caseHeaderField('charge')).toHaveText('-')
     })
