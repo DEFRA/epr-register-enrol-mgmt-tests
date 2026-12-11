@@ -1,4 +1,4 @@
-import { $$, expect } from '@wdio/globals'
+import { expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
@@ -84,9 +84,9 @@ describe('RA-863 flat Application type filter', () => {
     expect(sections).not.toContain('in-year-change')
     expect(sections).not.toContain('ors-management')
     // One fieldset: the in-year options have no sub-heading of their own.
-    expect(
-      await $$('[data-testid="filter-section-application-type"] fieldset')
-    ).toHaveLength(1)
+    expect(await workItems.filterSectionFieldsetCount('application-type')).toBe(
+      1
+    )
   })
 
   it('AC01: ignores the removed unbuilt types in a URL', async () => {

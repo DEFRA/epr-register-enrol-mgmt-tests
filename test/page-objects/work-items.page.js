@@ -453,6 +453,12 @@ class WorkItemsPage extends Page {
     )
   }
 
+  /** How many fieldsets the given filter section holds. */
+  async filterSectionFieldsetCount(key) {
+    const fieldsets = await $$(`[data-testid="filter-section-${key}"] fieldset`)
+    return fieldsets.length
+  }
+
   filterSectionToggle(key) {
     return $(`[data-testid="filter-section-${key}-toggle"]`)
   }
