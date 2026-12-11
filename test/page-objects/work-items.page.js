@@ -600,6 +600,14 @@ class WorkItemsPage extends Page {
   }
 
   /**
+   * RA-863. The Application reference box's visible label, "Application or
+   * submission reference" (the section heading stays "Application reference").
+   */
+  applicationReferenceLabel() {
+    return $('label[for="filter-application-reference"]')
+  }
+
+  /**
    * RA-863. Type `value` into the Application reference box (`''` empties
    * it). Like the other filters, it applies only through Apply.
    */

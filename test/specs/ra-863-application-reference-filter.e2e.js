@@ -7,8 +7,9 @@ import { submitOrsWithdrawalRequest } from '../support/withdraw-overseas-site-ap
 import { searchWorkItemIds } from '../support/work-item-api.js'
 
 /**
- * RA-863 (AC06–AC09). The Application reference filter: a text box, label
- * only, in its own section directly below Application type. Applying lists
+ * RA-863 (AC06–AC09). The Application reference filter: a text box labelled
+ * "Application or submission reference" under an "Application reference"
+ * heading, in its own section directly below Application type. Applying lists
  * only the work items whose application reference or submission reference
  * contains the text, in any case (every site of a split submission for a full
  * submission reference), ANDed with the other filters, with a removable chip
@@ -70,6 +71,10 @@ describe('RA-863 Application reference filter', () => {
     await expect(
       workItems.filterSectionToggle('application-reference')
     ).toHaveText(expect.stringContaining('Application reference'))
+    await workItems.expandSection('application-reference')
+    await expect(workItems.applicationReferenceLabel()).toHaveText(
+      'Application or submission reference'
+    )
     expect(await workItems.applicationReferenceValue()).toBe('')
   })
 
@@ -86,7 +91,11 @@ describe('RA-863 Application reference filter', () => {
     )
     await expect(
       workItems.filterSectionToggle('application-reference')
-    ).toHaveText(expect.stringContaining('(1 selected)'))
+    ).toHaveText(expect.stringContaining('(filtered)'))
+    // Both text-box sections read "(filtered)", not "(1 selected)".
+    await expect(workItems.filterSectionToggle('organisation')).toHaveText(
+      expect.stringContaining('(filtered)')
+    )
   })
 
   it('AC07: a full application reference in another case, with padding spaces, lists that work item', async () => {
