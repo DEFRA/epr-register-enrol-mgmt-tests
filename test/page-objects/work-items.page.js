@@ -585,36 +585,30 @@ class WorkItemsPage extends Page {
   }
 
   /**
-   * RA-863. The Submission reference dropdown (param submissionReference),
-   * in its own section directly below Application type.
+   * RA-863. The Application reference text box (param applicationReference),
+   * in its own section directly below Application type. management-be lists
+   * the work items whose application or submission reference contains it.
    */
-  submissionReferenceSelect() {
-    return $('[data-testid="work-items-filter-submission-reference"]')
+  applicationReferenceInput() {
+    return $('[data-testid="work-items-filter-application-reference"]')
   }
 
   /**
-   * RA-863. Choose a submission reference (`''` is "Select reference", no
-   * filter). Like the other filters, it applies only through Apply.
+   * RA-863. Type `value` into the Application reference box (`''` empties
+   * it). Like the other filters, it applies only through Apply.
    */
-  async selectSubmissionReference(value) {
-    await this.expandSection('submission-reference')
-    await this.submissionReferenceSelect().selectByAttribute('value', value)
+  async enterApplicationReference(value) {
+    await this.expandSection('application-reference')
+    const input = this.applicationReferenceInput()
+    await input.clearValue()
+    if (value !== '') {
+      await input.addValue(value)
+    }
   }
 
-  /** RA-863. Each Submission reference option, in order: `{ value, text }`. */
-  async submissionReferenceOptions() {
-    const options = await this.submissionReferenceSelect().$$('option')
-    return Promise.all(
-      [...options].map(async (option) => ({
-        value: await option.getAttribute('value'),
-        text: (await option.getProperty('textContent')).trim()
-      }))
-    )
-  }
-
-  /** RA-863. The selected Submission reference (`''` for "Select reference"). */
-  selectedSubmissionReference() {
-    return this.submissionReferenceSelect().getValue()
+  /** RA-863. The text in the Application reference box. */
+  applicationReferenceValue() {
+    return this.applicationReferenceInput().getValue()
   }
 
   /**
