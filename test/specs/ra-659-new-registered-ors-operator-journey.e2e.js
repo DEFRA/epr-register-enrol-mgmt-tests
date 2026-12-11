@@ -113,10 +113,10 @@ describeIfMonorepoMongo(
         expect(workItem.payload.site.selected).toBe(false)
       })
 
-      it('RA-796 AC5: lists it under the "In-year change" application type', async () => {
+      it('RA-796 AC5: lists it under the "New ORS" application type (RA-863)', async () => {
         await workItems.resetFilters()
         await workItems.searchByOrgName(ORGANISATION_NAME)
-        await workItems.checkApplicationType('in-year-change')
+        await workItems.checkApplicationType('new-ors')
         await workItems.applyFilters()
 
         expect(await workItems.listedIds()).toContain(newOrs.id)

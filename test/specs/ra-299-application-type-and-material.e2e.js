@@ -12,11 +12,14 @@ import { uniqueOrganisationName } from '../support/unique-name.js'
  *  - AC01/15: a NEW "Application type" filter section (data-testid
  *    filter-section-application-type, param applicationType) alongside — not
  *    instead of — the existing "Applicant type" section (data-testid
- *    filter-section-type, param typeId, unchanged: checkType). Only
- *    Re-accreditation maps to a real typeId; Accreditation, Registration
- *    application and Payment of annual registration fee are stub typeIds
- *    with no matching data yet, mirroring the existing Exporter stub in the
- *    Applicant type section.
+ *    filter-section-type, param typeId, unchanged: checkType). Of the
+ *    original options only Re-accreditation maps to a real typeId;
+ *    Accreditation, Registration application and Payment of annual
+ *    registration fee are stub typeIds with no matching data yet, mirroring
+ *    the existing Exporter stub in the Applicant type section. RA-863 added
+ *    the in-year options (New ORS, Update ORS, Withdraw ORS, Tonnage band
+ *    upgrade) inline in the same section; ra-863-application-type-filter
+ *    covers them.
  *  - AC05: the single "Glass" material option split into "Glass- remelt" and
  *    "Glass- other" (materials.js). Both map to the SAME real backend token
  *    ('glass') — there is no data yet that distinguishes them, so this spec

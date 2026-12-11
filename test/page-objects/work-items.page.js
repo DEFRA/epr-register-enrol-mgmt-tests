@@ -475,7 +475,7 @@ class WorkItemsPage extends Page {
   /**
    * Remove a single active filter by clicking the tag whose label contains
    * `labelSubstring` (e.g. "England" or "Sorted by"), or, with `exact`, is
-   * exactly it (RA-681: "ORS" is also part of "ORS applications"). Throws if none matches
+   * exactly it (RA-863: "ORS" is also part of "New ORS"). Throws if none matches
    * so a wrong assumption fails loudly rather than silently no-op'ing.
    */
   async removeActiveFilter(labelSubstring, { exact = false } = {}) {
@@ -510,41 +510,50 @@ class WorkItemsPage extends Page {
   }
 
   /**
-   * RA-299 (AC01/15). Tick an "Application type" checkbox — a NEW filter
-   * section distinct from the existing "Applicant type" section (checkType,
-   * param typeId). Param applicationType; it alone sets the backend typeIds
-   * filter, and Applicant type narrows it (RA-739). Values: re-accreditation (real typeId — the only
-   * one with matching data), in-year-change (RA-739: a category, sent to
-   * management-be as `category=`), accreditation | registration-application |
-   * annual-fee-payment (stub typeIds, mirror the existing Exporter stub
-   * pattern and always return the empty state until those work item types
-   * exist).
+   * RA-299 (AC01/15), flattened by RA-863. Tick an "Application type"
+   * checkbox — a filter section distinct from "Applicant type" (checkType,
+   * param typeId). Param applicationType; the ticked options are OR'd and
+   * sent to management-be as the union of their typeIds, and Applicant type
+   * narrows them (RA-739). Values, in display order:
+   *   re-accreditation, accreditation, registration-application,
+   *   annual-fee-payment, new-ors (add-new-overseas-site + add-overseas-site),
+   *   update-ors, withdraw-ors, tonnage-band-upgrade.
+   * accreditation, registration-application, annual-fee-payment and
+   * tonnage-band-upgrade are stub typeIds that always return the empty state
+   * until those work item types exist.
    */
   async checkApplicationType(value) {
     await this.expandSection('application-type')
     await $(`input[name="applicationType"][value="${value}"]`).click()
   }
 
-  /**
-   * RA-681. Tick an "In-year change" checkbox (param inYearChange). Values:
-   * tonnage | ors. It narrows only the in-year change part of Application
-   * type; Tonnage matches nothing until tonnage band upgrades reach case
-   * management.
-   */
-  async checkInYearChange(value) {
-    await this.expandSection('in-year-change')
-    await $(`input[name="inYearChange"][value="${value}"]`).click()
+  /** RA-863. Untick an "Application type" checkbox if it is ticked. */
+  async uncheckApplicationType(value) {
+    await this.expandSection('application-type')
+    const input = $(`input[name="applicationType"][value="${value}"]`)
+    if (await input.isSelected()) {
+      await input.click()
+    }
   }
 
-  /**
-   * RA-681. Tick an "ORS management" checkbox (param orsManagement). Values:
-   * applications (add-ORS) | withdrawals (matches nothing until ORS
-   * withdrawals reach case management) | updates (ORS updates, RA-682). It
-   * narrows only the ORS part of the in-year change results.
-   */
-  async checkOrsManagement(value) {
-    await this.expandSection('ors-management')
-    await $(`input[name="orsManagement"][value="${value}"]`).click()
+  /** RA-863. Each Application type option, in order: `{ value, label }`. */
+  async applicationTypeOptions() {
+    const inputs = await $$('input[name="applicationType"]')
+    return Promise.all(
+      [...inputs].map(async (input) => {
+        const id = await input.getAttribute('id')
+        return {
+          value: await input.getAttribute('value'),
+          label: (await $(`label[for="${id}"]`).getText()).trim()
+        }
+      })
+    )
+  }
+
+  /** RA-863. The values of the ticked Application type checkboxes. */
+  async checkedApplicationTypes() {
+    const inputs = await $$('input[name="applicationType"]:checked')
+    return Promise.all([...inputs].map((input) => input.getAttribute('value')))
   }
 
   /**

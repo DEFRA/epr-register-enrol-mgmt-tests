@@ -1,0 +1,225 @@
+import { $$, browser, expect } from '@wdio/globals'
+import login from '../page-objects/login.page.js'
+import workItems from '../page-objects/work-items.page.js'
+import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
+import { uniqueOrganisationName } from '../support/unique-name.js'
+import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
+import { submitOrsWithdrawalRequest } from '../support/withdraw-overseas-site-api.js'
+import { createWorkItemViaApi } from '../support/work-item-api.js'
+
+/**
+ * RA-863 (AC01–AC05). The Application type filter is one flat list of
+ * checkboxes: the in-year change types (New ORS, Update ORS, Withdraw ORS,
+ * Tonnage band upgrade) sit inline after the existing types, and the old
+ * "In-year change" option and the "In-year change" / "ORS management"
+ * sections (RA-681, RA-739) are gone. The ticked options are OR'd: management-fe
+ * sends the union of their typeIds, and nothing ticked sends no typeId.
+ *
+ * An add-ORS request, an ORS update request, an ORS withdrawal request and a
+ * (reprocessor) re-accreditation, each under its own `e2e-` organisation,
+ * share an organisation name token, so an organisation search lists exactly
+ * these four. No tonnage band upgrade type exists yet, so that option matches
+ * nothing.
+ */
+describe('RA-863 flat Application type filter', () => {
+  const token = uniqueOrganisationName('RA863 AppType')
+  let addOrsId
+  let updateOrsId
+  let withdrawOrsId
+  let reAccreditationId
+  let allIds
+
+  const OPTIONS = [
+    { value: 're-accreditation', label: 'Re-accreditation' },
+    { value: 'accreditation', label: 'Accreditation' },
+    { value: 'registration-application', label: 'Registration application' },
+    {
+      value: 'annual-fee-payment',
+      label: 'Payment of annual registration fee'
+    },
+    { value: 'new-ors', label: 'New ORS' },
+    { value: 'update-ors', label: 'Update ORS' },
+    { value: 'withdraw-ors', label: 'Withdraw ORS' },
+    { value: 'tonnage-band-upgrade', label: 'Tonnage band upgrade' }
+  ]
+
+  const sorted = (ids) => [...ids].sort()
+
+  // Follow a link that navigates and wait for the list it leads to, so the
+  // next read sees the new page, not the old one.
+  const navigateBy = async (action, description) => {
+    const before = await browser.getUrl()
+    await action()
+    await browser.waitUntil(async () => (await browser.getUrl()) !== before, {
+      timeoutMsg: `Expected ${description} to navigate`
+    })
+    await workItems.worklistSummary().waitForDisplayed()
+  }
+
+  before(async () => {
+    const add = await submitAddOverseasSiteRequest({
+      organisationNamePrefix: `${token} Add`,
+      siteCount: 1
+    })
+    addOrsId = add.workItems[0].id
+    const update = await submitOrsUpdateRequest({
+      organisationNamePrefix: `${token} Update`,
+      addCount: 0
+    })
+    updateOrsId = update.updates[0].workItem.id
+    const withdraw = await submitOrsWithdrawalRequest({
+      organisationNamePrefix: `${token} Withdraw`
+    })
+    withdrawOrsId = withdraw.withdrawals[0].workItem.id
+    const reAccreditation = await createWorkItemViaApi({
+      organisationNamePrefix: `${token} ReAcc`
+    })
+    reAccreditationId = reAccreditation.id
+    allIds = sorted([addOrsId, updateOrsId, withdrawOrsId, reAccreditationId])
+    await login.login()
+  })
+
+  after(async () => {
+    await login.logout()
+  })
+
+  beforeEach(async () => {
+    // A bare landing restores the session's filters and defaults to
+    // "assigned to me" (RA-299); start from an explicit empty state.
+    await workItems.resetFilters()
+    await workItems.searchByOrg(token)
+  })
+
+  it('AC01: lists the eight options in order, inline, with no In-year change option or sections', async () => {
+    await workItems.expandSection('application-type')
+
+    expect(await workItems.applicationTypeOptions()).toEqual(OPTIONS)
+    const sections = await Promise.all(
+      [...(await $$('details[data-testid^="filter-section-"]'))].map(
+        (section) => section.getAttribute('data-testid')
+      )
+    )
+    expect(sections).not.toContain('filter-section-in-year-change')
+    expect(sections).not.toContain('filter-section-ors-management')
+    // One fieldset: the in-year options have no sub-heading of their own.
+    expect(
+      await $$('[data-testid="filter-section-application-type"] fieldset')
+    ).toHaveLength(1)
+  })
+
+  it('AC02: lists every type, re-accreditation included, with nothing ticked', async () => {
+    expect(sorted(await workItems.listedIds())).toEqual(allIds)
+    expect(await workItems.checkedApplicationTypes()).toEqual([])
+  })
+
+  it('AC03: lists both kinds for "Re-accreditation" and "New ORS", with their chips', async () => {
+    await workItems.checkApplicationType('re-accreditation')
+    await workItems.checkApplicationType('new-ors')
+    await workItems.applyFilters()
+
+    expect(sorted(await workItems.listedIds())).toEqual(
+      sorted([reAccreditationId, addOrsId])
+    )
+    const labels = await workItems.activeFilterLabels()
+    expect(labels).toContain('Re-accreditation')
+    expect(labels).toContain('New ORS')
+    await expect(workItems.filterSectionToggle('application-type')).toHaveText(
+      expect.stringContaining('(2 selected)')
+    )
+  })
+
+  it('AC03: lists only the ORS update for "Update ORS"', async () => {
+    await workItems.checkApplicationType('update-ors')
+    await workItems.applyFilters()
+
+    expect(await workItems.listedIds()).toEqual([updateOrsId])
+  })
+
+  it('AC03: lists only the ORS withdrawal for "Withdraw ORS"', async () => {
+    await workItems.checkApplicationType('withdraw-ors')
+    await workItems.applyFilters()
+
+    expect(await workItems.listedIds()).toEqual([withdrawOrsId])
+  })
+
+  it('AC03: shows the empty state for "Tonnage band upgrade"', async () => {
+    await workItems.checkApplicationType('tonnage-band-upgrade')
+    await workItems.applyFilters()
+
+    expect(await workItems.listedIds()).toEqual([])
+    await expect(workItems.worklistSummary()).toHaveText(
+      'No work items match your filters.'
+    )
+    expect(await workItems.activeFilterLabels()).toContain(
+      'Tonnage band upgrade'
+    )
+  })
+
+  it('ANDs with Applicant type', async () => {
+    await workItems.checkType('re-accreditation')
+    await workItems.checkApplicationType('re-accreditation')
+    await workItems.checkApplicationType('new-ors')
+    await workItems.applyFilters()
+
+    expect(await workItems.listedIds()).toEqual([reAccreditationId])
+  })
+
+  it('AC04: lists the same as the default with every option ticked, and keeps the ticks', async () => {
+    for (const { value } of OPTIONS) {
+      await workItems.checkApplicationType(value)
+    }
+    await workItems.applyFilters()
+
+    expect(sorted(await workItems.listedIds())).toEqual(allIds)
+    expect(await workItems.checkedApplicationTypes()).toEqual(
+      OPTIONS.map(({ value }) => value)
+    )
+    await expect(workItems.filterSectionToggle('application-type')).toHaveText(
+      expect.stringContaining('(8 selected)')
+    )
+  })
+
+  it('widens the list when a chip is removed', async () => {
+    await workItems.checkApplicationType('update-ors')
+    await workItems.checkApplicationType('withdraw-ors')
+    await workItems.applyFilters()
+    expect(sorted(await workItems.listedIds())).toEqual(
+      sorted([updateOrsId, withdrawOrsId])
+    )
+
+    await navigateBy(
+      () => workItems.removeActiveFilter('Withdraw ORS', { exact: true }),
+      'removing the "Withdraw ORS" chip'
+    )
+
+    expect(await workItems.listedIds()).toEqual([updateOrsId])
+    expect(await workItems.activeFilterLabels()).not.toContain('Withdraw ORS')
+    expect(await workItems.checkedApplicationTypes()).toEqual(['update-ors'])
+  })
+
+  it('AC05: returns to the default when every option is unticked and applied', async () => {
+    await workItems.checkApplicationType('new-ors')
+    await workItems.applyFilters()
+    expect(await workItems.listedIds()).toEqual([addOrsId])
+
+    await workItems.uncheckApplicationType('new-ors')
+    await workItems.applyFilters()
+
+    expect(sorted(await workItems.listedIds())).toEqual(allIds)
+    expect(await workItems.checkedApplicationTypes()).toEqual([])
+    expect(await workItems.activeFilterLabels()).not.toContain('New ORS')
+  })
+
+  it('AC05: returns to the default with "Clear all filters"', async () => {
+    await workItems.checkApplicationType('update-ors')
+    await workItems.applyFilters()
+    expect(await workItems.listedIds()).toEqual([updateOrsId])
+
+    await navigateBy(() => workItems.clearAllFilters(), '"Clear all filters"')
+    // Clear all lands on the RA-299 defaults (assigned to me), so the list
+    // itself is not compared here; AC02 covers the unfiltered list.
+    expect(await workItems.activeFilterLabels()).not.toContain('Update ORS')
+    expect(await workItems.checkedApplicationTypes()).toEqual([])
+    expect(await workItems.isSectionOpen('application-type')).toBe(false)
+  })
+})
