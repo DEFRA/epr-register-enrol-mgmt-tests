@@ -557,6 +557,39 @@ class WorkItemsPage extends Page {
   }
 
   /**
+   * RA-863. The Submission reference dropdown (param submissionReference),
+   * in its own section directly below Application type.
+   */
+  submissionReferenceSelect() {
+    return $('[data-testid="work-items-filter-submission-reference"]')
+  }
+
+  /**
+   * RA-863. Choose a submission reference (`''` is "Select reference", no
+   * filter). Like the other filters, it applies only through Apply.
+   */
+  async selectSubmissionReference(value) {
+    await this.expandSection('submission-reference')
+    await this.submissionReferenceSelect().selectByAttribute('value', value)
+  }
+
+  /** RA-863. Each Submission reference option, in order: `{ value, text }`. */
+  async submissionReferenceOptions() {
+    const options = await this.submissionReferenceSelect().$$('option')
+    return Promise.all(
+      [...options].map(async (option) => ({
+        value: await option.getAttribute('value'),
+        text: (await option.getProperty('textContent')).trim()
+      }))
+    )
+  }
+
+  /** RA-863. The selected Submission reference (`''` for "Select reference"). */
+  selectedSubmissionReference() {
+    return this.submissionReferenceSelect().getValue()
+  }
+
+  /**
    * Tick a Status filter. RA-324 phase-2 renamed the browser-facing param
    * from `stateId` to `status` (the BFF expands it to the backend state ids —
    * e.g. status=updated covers both assessment-in-progress and updated, and
