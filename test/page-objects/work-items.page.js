@@ -543,12 +543,12 @@ class WorkItemsPage extends Page {
    * param typeId). Param applicationType; the ticked options are OR'd and
    * sent to management-be as the union of their typeIds, and Applicant type
    * narrows them (RA-739). Values, in display order:
-   *   re-accreditation, accreditation, registration-application,
-   *   annual-fee-payment, new-ors (add-new-overseas-site + add-overseas-site),
+   *   re-accreditation, new-ors (add-new-overseas-site + add-overseas-site),
    *   update-ors, withdraw-ors, tonnage-band-upgrade.
-   * accreditation, registration-application, annual-fee-payment and
-   * tonnage-band-upgrade are stub typeIds that always return the empty state
-   * until those work item types exist.
+   * tonnage-band-upgrade is a stub typeId that always returns the empty state
+   * until that work item type exists. Accreditation, Registration application
+   * and Payment of annual registration fee are not offered until their types
+   * are built (RA-863).
    */
   async checkApplicationType(value) {
     await this.expandSection('application-type')

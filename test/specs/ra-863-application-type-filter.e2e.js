@@ -10,7 +10,10 @@ import { createWorkItemViaApi } from '../support/work-item-api.js'
 /**
  * RA-863 (AC01–AC05). The Application type filter is one flat list of
  * checkboxes: the in-year change types (New ORS, Update ORS, Withdraw ORS,
- * Tonnage band upgrade) sit inline after the existing types, and the old
+ * Tonnage band upgrade) sit inline after Re-accreditation. The types with no
+ * work item type yet (Accreditation, Registration application, Payment of
+ * annual registration fee) are not offered, and their old values are
+ * ignored. The old
  * "In-year change" option and the "In-year change" / "ORS management"
  * sections (RA-681, RA-739) are gone. The ticked options are OR'd: management-fe
  * sends the union of their typeIds, and nothing ticked sends no typeId.
@@ -31,12 +34,6 @@ describe('RA-863 flat Application type filter', () => {
 
   const OPTIONS = [
     { value: 're-accreditation', label: 'Re-accreditation' },
-    { value: 'accreditation', label: 'Accreditation' },
-    { value: 'registration-application', label: 'Registration application' },
-    {
-      value: 'annual-fee-payment',
-      label: 'Payment of annual registration fee'
-    },
     { value: 'new-ors', label: 'New ORS' },
     { value: 'update-ors', label: 'Update ORS' },
     { value: 'withdraw-ors', label: 'Withdraw ORS' },
@@ -79,7 +76,7 @@ describe('RA-863 flat Application type filter', () => {
     await workItems.searchByOrg(token)
   })
 
-  it('AC01: lists the eight options in order, inline, with no In-year change option or sections', async () => {
+  it('AC01: lists the five built options in order, inline, with no In-year change option or sections', async () => {
     await workItems.expandSection('application-type')
 
     expect(await workItems.applicationTypeOptions()).toEqual(OPTIONS)
@@ -90,6 +87,26 @@ describe('RA-863 flat Application type filter', () => {
     expect(
       await $$('[data-testid="filter-section-application-type"] fieldset')
     ).toHaveLength(1)
+  })
+
+  it('AC01: ignores the removed unbuilt types in a URL', async () => {
+    const removed = [
+      'accreditation',
+      'registration-application',
+      'annual-fee-payment'
+    ]
+    const query = removed.map((value) => `applicationType=${value}`).join('&')
+    await workItems.open(
+      `/work-items?organisation=${encodeURIComponent(token)}&${query}&filtersApplied=1`
+    )
+    await workItems.worklistSummary().waitForDisplayed()
+
+    expect(sorted(await workItems.listedIds())).toEqual(allIds)
+    expect(await workItems.checkedApplicationTypes()).toEqual([])
+    const labels = await workItems.activeFilterLabels()
+    expect(labels).not.toContain('Accreditation')
+    expect(labels).not.toContain('Registration application')
+    expect(labels).not.toContain('Payment of annual registration fee')
   })
 
   it('AC02: lists every type, re-accreditation included, with nothing ticked', async () => {
@@ -160,7 +177,7 @@ describe('RA-863 flat Application type filter', () => {
       OPTIONS.map(({ value }) => value)
     )
     await expect(workItems.filterSectionToggle('application-type')).toHaveText(
-      expect.stringContaining('(8 selected)')
+      expect.stringContaining('(5 selected)')
     )
   })
 

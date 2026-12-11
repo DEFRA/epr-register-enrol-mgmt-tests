@@ -13,13 +13,12 @@ import { uniqueOrganisationName } from '../support/unique-name.js'
  *    filter-section-application-type, param applicationType) alongside — not
  *    instead of — the existing "Applicant type" section (data-testid
  *    filter-section-type, param typeId, unchanged: checkType). Of the
- *    original options only Re-accreditation maps to a real typeId;
+ *    original options only Re-accreditation is offered: RA-863 removed
  *    Accreditation, Registration application and Payment of annual
- *    registration fee are stub typeIds with no matching data yet, mirroring
- *    the existing Exporter stub in the Applicant type section. RA-863 added
- *    the in-year options (New ORS, Update ORS, Withdraw ORS, Tonnage band
+ *    registration fee until their work item types exist, and added the
+ *    in-year options (New ORS, Update ORS, Withdraw ORS, Tonnage band
  *    upgrade) inline in the same section; ra-863-application-type-filter
- *    covers them.
+ *    covers the option list and the in-year options.
  *  - AC05: the single "Glass" material option split into "Glass- remelt" and
  *    "Glass- other" (materials.js). Both map to the SAME real backend token
  *    ('glass') — there is no data yet that distinguishes them, so this spec
@@ -102,21 +101,6 @@ describe('RA-299 — Application type filter and Glass material split', () => {
       )
       await expect(workItems.tileFor(glassItem.id)).toBeDisplayed()
       await expect(workItems.tileFor(plasticItem.id)).toBeDisplayed()
-    })
-    ;[
-      'accreditation',
-      'registration-application',
-      'annual-fee-payment'
-    ].forEach((value) => {
-      it(`${value} matches nothing (stub typeId, no data yet)`, async () => {
-        await workItems.goto()
-        await workItems.checkApplicationType(value)
-        await workItems.applyFilters()
-        expect(await browser.getUrl()).toContain(`applicationType=${value}`)
-        await expect($('[data-testid="work-items-summary"]')).toHaveText(
-          expect.stringContaining('No work items match your filters')
-        )
-      })
     })
   })
 
