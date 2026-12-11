@@ -15,8 +15,8 @@ import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
  *   registered  the same, but the form is about the ORS alone (no BES)
  *
  * The operator's response, Continue review and approval are covered by
- * management-be's UpdateOverseasSiteQueryEndpointTests and fe-tests'
- * update-*-ors-query specs, as they need the operator backend.
+ * management-be's UpdateOverseasSiteQueryEndpointTests, as they need the
+ * operator backend.
  */
 describe('RA-856 querying an ORS update in Case Management', () => {
   let approved
