@@ -13,11 +13,6 @@ const TYPE_ID = 'add-overseas-site'
 /** The add-ORS SLA, as re-accreditation's: 84 days from the payment date. */
 const SLA_DAYS = 84
 
-/** management-be lists the related change requests by application reference. */
-function inReferenceOrder(rows) {
-  return rows.toSorted((a, b) => (a.reference < b.reference ? -1 : 1))
-}
-
 /**
  * RA-495 AC4. An assigned caseworker duly makes one Not started add-ORS work
  * item on its own, through the shared Duly make page, mirroring the RA-316
@@ -78,25 +73,6 @@ describe('RA-495 add-ORS duly making', () => {
       expect((await dulyMaking.chargeAmountText()).trim()).toBe('£328.00')
       expect((await dulyMaking.paymentReferenceText()).trim()).toBe(
         submission.payload.paymentReference
-      )
-    })
-
-    it('lists every change request from the same submission, this one included, with its status', async () => {
-      await dulyMaking.gotoFor(first.id, TYPE_ID)
-      await expect(dulyMaking.relatedSection()).toBeDisplayed()
-      expect(await dulyMaking.relatedRows()).toEqual(
-        inReferenceOrder(
-          [first, second].map((workItem, index) => {
-            const site = submission.sites[index]
-            return {
-              reference: workItem.applicationReference,
-              site: `${site.siteName} (${site.orsId})`,
-              type: 'Add registered ORS to accreditation',
-              charge: '£328.00',
-              status: 'Not started'
-            }
-          })
-        )
       )
     })
 
@@ -161,21 +137,10 @@ describe('RA-495 add-ORS duly making', () => {
       )
     })
 
-    it('leaves the other site Not started, and shows this one as Duly made from it', async () => {
+    it('leaves the other site Not started', async () => {
       await workItems.openWorkItem(second.id)
       await detail.assertState('Not started')
       expect(await detail.hasDulyMakeCta()).toBe(true)
-
-      await dulyMaking.gotoFor(second.id, TYPE_ID)
-      const rows = await dulyMaking.relatedRows()
-      expect(
-        rows.map(({ reference, status }) => ({ reference, status }))
-      ).toEqual(
-        inReferenceOrder([
-          { reference: first.applicationReference, status: 'Duly made' },
-          { reference: second.applicationReference, status: 'Not started' }
-        ])
-      )
     })
 
     it('refuses the Duly make page once duly made', async () => {

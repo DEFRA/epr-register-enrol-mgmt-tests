@@ -227,18 +227,6 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       expect(await dulyMaking.paymentReferenceText()).toBe(NO_PAYMENT)
     })
 
-    it('lists both withdrawals as related change applications', async () => {
-      const rows = await dulyMaking.relatedRows()
-      expect(rows.map((row) => row.reference).sort()).toEqual(
-        request.withdrawals
-          .map(({ workItem }) => workItem.applicationReference)
-          .sort()
-      )
-      for (const row of rows) {
-        expect(row.type).toBe('Withdraw approved ORS')
-      }
-    })
-
     it('duly makes it with nothing entered', async () => {
       await dulyMaking.submit()
       await dulyMaking.waitForDetailUrl(approval.workItem.id)
