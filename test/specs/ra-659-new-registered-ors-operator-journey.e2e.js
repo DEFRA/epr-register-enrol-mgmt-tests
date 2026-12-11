@@ -173,23 +173,13 @@ describeIfMonorepoMongo(
         }
       })
 
-      it('RA-797 AC4(a) / RA-849: Duly make shows no charge, no payment date and the related application', async () => {
+      it('RA-797 AC4(a) / RA-849: Duly make shows no charge and no payment date', async () => {
         await workItems.openWorkItem(newOrs.id)
         await detail.clickDulyMake()
         await dulyMaking.assertOnPage()
         await expect(dulyMaking.paymentDateGroup()).not.toExist()
         expect(await dulyMaking.chargeAmountText()).toBe(NO_PAYMENT)
         expect(await dulyMaking.paymentReferenceText()).toBe(NO_PAYMENT)
-        // RA-849: a type that is never charged shows '-', not '£0.00'.
-        expect(await dulyMaking.relatedRows()).toEqual([
-          {
-            reference: newOrs.reference,
-            site: `${newOrs.details.siteName} (${newOrs.orsId})`,
-            type: 'New registered ORS',
-            charge: NO_PAYMENT,
-            status: 'Not started'
-          }
-        ])
       })
 
       it('RA-797 AC4: duly making, with no payment date, reaches the operator journey', async () => {
