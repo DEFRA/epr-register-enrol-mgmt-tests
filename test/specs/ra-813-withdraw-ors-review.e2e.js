@@ -44,9 +44,8 @@ const TAB_KEYS = [
  *   assign    AC3: assign, reassign, unassign, and change the due date; each
  *             is in Application history
  *   duly make AC4: no payment date to enter, "-" for the charge and payment
- *             reference, the related change requests, then "-" for the
- *             payment date and the due date (12 weeks from the day it is
- *             duly made) in the header
+ *             reference, then "-" for the payment date and the due date
+ *             (12 weeks from the day it is duly made) in the header
  *   approve   AC5: the caseworker enters the effective date, which may be
  *             in the future
  *   refuse    AC7: refuse the other withdrawal

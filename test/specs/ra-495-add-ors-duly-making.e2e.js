@@ -19,10 +19,8 @@ const SLA_DAYS = 84
  * duly-making specs:
  *
  *  - the Duly make CTA on the detail page while Not started, and not after;
- *  - the page shows the site's own charge, the operator's payment reference
- *    and every change request from the same submission, this one included,
- *    in application reference order, with their current status (user
- *    decision 2026-11-18);
+ *  - the page shows the site's own charge and the operator's payment
+ *    reference;
  *  - payment date validation as for re-accreditation;
  *  - afterwards: status Duly made, the payment date in the header, the due
  *    date 84 days from the payment date, and the duly make in Application
