@@ -342,6 +342,21 @@ class WorkItemsPage extends Page {
   }
 
   /**
+   * Run an action that navigates (e.g. removing an active-filter chip or
+   * "Clear all filters") and wait for the list it leads to, so the next read
+   * sees the new page, not the old one. Keys off the URL changing, as
+   * applyFiltersAndWait does.
+   */
+  async navigateAndWait(action, description) {
+    const before = await browser.getUrl()
+    await action()
+    await browser.waitUntil(async () => (await browser.getUrl()) !== before, {
+      timeoutMsg: `Expected ${description} to navigate`
+    })
+    await this.worklistSummary().waitForDisplayed()
+  }
+
+  /**
    * RA-324 phase-2 merged the separate Org ID / Org name inputs into one
    * "Organisation name or ID" search (data-testid work-items-filter-org-search,
    * param `organisation`) that matches organisation name OR operator org id
@@ -423,6 +438,19 @@ class WorkItemsPage extends Page {
    */
   filterSection(key) {
     return $(`[data-testid="filter-section-${key}"]`)
+  }
+
+  /** The key of each filter section, in page order. */
+  async filterSectionKeys() {
+    const sections = await $$('details[data-testid^="filter-section-"]')
+    return Promise.all(
+      [...sections].map(async (section) =>
+        (await section.getAttribute('data-testid')).replace(
+          'filter-section-',
+          ''
+        )
+      )
+    )
   }
 
   filterSectionToggle(key) {

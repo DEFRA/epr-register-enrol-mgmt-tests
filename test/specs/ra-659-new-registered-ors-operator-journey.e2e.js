@@ -45,7 +45,7 @@ const siteWithOrsId = (view, orsId) =>
  * the operator journey, decided in Case Management, and applied in the
  * operator journey (org 50025, see support/operator-new-registered-ors.js):
  *
- *   grant    listed under the "In-year change" application type as a "New
+ *   grant    listed under the "New ORS" application type as a "New
  *            registered ORS"; the header shows the Registration number and
  *            no charge or payment date; duly made with no payment date,
  *            approved, then applicant contact confirmed: the case closes as

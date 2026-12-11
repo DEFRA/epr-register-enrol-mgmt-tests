@@ -1,4 +1,4 @@
-import { $$, browser, expect } from '@wdio/globals'
+import { expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
@@ -31,17 +31,6 @@ describe('RA-863 Submission reference filter', () => {
   let allIds
 
   const sorted = (ids) => [...ids].sort()
-
-  // Follow a link that navigates and wait for the list it leads to, so the
-  // next read sees the new page, not the old one.
-  const navigateBy = async (action, description) => {
-    const before = await browser.getUrl()
-    await action()
-    await browser.waitUntil(async () => (await browser.getUrl()) !== before, {
-      timeoutMsg: `Expected ${description} to navigate`
-    })
-    await workItems.worklistSummary().waitForDisplayed()
-  }
 
   before(async () => {
     multi = await submitAddOverseasSiteRequest({
@@ -76,13 +65,9 @@ describe('RA-863 Submission reference filter', () => {
   })
 
   it('AC06: sits directly below Application type and lists the references newest first', async () => {
-    const sections = await Promise.all(
-      [...(await $$('details[data-testid^="filter-section-"]'))].map(
-        (section) => section.getAttribute('data-testid')
-      )
-    )
-    expect(sections.indexOf('filter-section-submission-reference')).toBe(
-      sections.indexOf('filter-section-application-type') + 1
+    const sections = await workItems.filterSectionKeys()
+    expect(sections.indexOf('submission-reference')).toBe(
+      sections.indexOf('application-type') + 1
     )
 
     const options = await workItems.submissionReferenceOptions()
@@ -151,7 +136,7 @@ describe('RA-863 Submission reference filter', () => {
     await workItems.selectSubmissionReference(multi.submissionReference)
     await workItems.applyFilters()
 
-    await navigateBy(
+    await workItems.navigateAndWait(
       () =>
         workItems.removeActiveFilter(multi.submissionReference, {
           exact: true
@@ -186,7 +171,10 @@ describe('RA-863 Submission reference filter', () => {
     await workItems.selectSubmissionReference(single.submissionReference)
     await workItems.applyFilters()
 
-    await navigateBy(() => workItems.clearAllFilters(), '"Clear all filters"')
+    await workItems.navigateAndWait(
+      () => workItems.clearAllFilters(),
+      '"Clear all filters"'
+    )
 
     // Clear all lands on the RA-299 defaults (assigned to me), so the list
     // itself is not compared here.

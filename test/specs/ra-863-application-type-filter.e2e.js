@@ -1,4 +1,4 @@
-import { $$, browser, expect } from '@wdio/globals'
+import { $$, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
@@ -45,17 +45,6 @@ describe('RA-863 flat Application type filter', () => {
 
   const sorted = (ids) => [...ids].sort()
 
-  // Follow a link that navigates and wait for the list it leads to, so the
-  // next read sees the new page, not the old one.
-  const navigateBy = async (action, description) => {
-    const before = await browser.getUrl()
-    await action()
-    await browser.waitUntil(async () => (await browser.getUrl()) !== before, {
-      timeoutMsg: `Expected ${description} to navigate`
-    })
-    await workItems.worklistSummary().waitForDisplayed()
-  }
-
   before(async () => {
     const add = await submitAddOverseasSiteRequest({
       organisationNamePrefix: `${token} Add`,
@@ -94,13 +83,9 @@ describe('RA-863 flat Application type filter', () => {
     await workItems.expandSection('application-type')
 
     expect(await workItems.applicationTypeOptions()).toEqual(OPTIONS)
-    const sections = await Promise.all(
-      [...(await $$('details[data-testid^="filter-section-"]'))].map(
-        (section) => section.getAttribute('data-testid')
-      )
-    )
-    expect(sections).not.toContain('filter-section-in-year-change')
-    expect(sections).not.toContain('filter-section-ors-management')
+    const sections = await workItems.filterSectionKeys()
+    expect(sections).not.toContain('in-year-change')
+    expect(sections).not.toContain('ors-management')
     // One fieldset: the in-year options have no sub-heading of their own.
     expect(
       await $$('[data-testid="filter-section-application-type"] fieldset')
@@ -187,7 +172,7 @@ describe('RA-863 flat Application type filter', () => {
       sorted([updateOrsId, withdrawOrsId])
     )
 
-    await navigateBy(
+    await workItems.navigateAndWait(
       () => workItems.removeActiveFilter('Withdraw ORS', { exact: true }),
       'removing the "Withdraw ORS" chip'
     )
@@ -215,7 +200,10 @@ describe('RA-863 flat Application type filter', () => {
     await workItems.applyFilters()
     expect(await workItems.listedIds()).toEqual([updateOrsId])
 
-    await navigateBy(() => workItems.clearAllFilters(), '"Clear all filters"')
+    await workItems.navigateAndWait(
+      () => workItems.clearAllFilters(),
+      '"Clear all filters"'
+    )
     // Clear all lands on the RA-299 defaults (assigned to me), so the list
     // itself is not compared here; AC02 covers the unfiltered list.
     expect(await workItems.activeFilterLabels()).not.toContain('Update ORS')
