@@ -17,11 +17,9 @@ export * from './standard-lifecycle-journey.js'
  *
  * `chargeAmountPence` (RA-316) is optional and passed straight through.
  *
- * OMITTING IT LEAVES THE ITEM WITH NO CHARGE AT ALL — there is no prefill
- * and nothing defaults it, so the duly-making page renders "Not provided".
- * That is correct for the many callers that never open that page, and it
- * means a spec which asserts a charge but forgets to supply one FAILS
- * rather than passing on a borrowed default.
+ * Omitted, the item gets the page object's default charge (RA-893: a payment
+ * date is taken only when there is one; see `workItems.createWorkItem`). Pass
+ * `null` for an item with no charge recorded, which takes no payment date.
  *
  * Supply it when the spec asserts on the rendered charge, and VARY IT
  * between specs: the duly-making page divides by 100 to display, and a

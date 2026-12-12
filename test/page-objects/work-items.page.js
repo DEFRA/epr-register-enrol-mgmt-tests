@@ -16,6 +16,9 @@ const WORK_ITEMS_SUMMARY_SELECTOR = '[data-testid="work-items-summary"]'
  */
 const SUBMITTED_ON_FIELD = 'submitted-on'
 const ASSIGNED_TO_FIELD = 'assigned-to'
+// RA-893: the charge a created item carries when its caller names none (see
+// `createWorkItem`). £546, as the API fixtures in support/work-item-api.js.
+const DEFAULT_CHARGE_PENCE = 54600
 
 /**
  * RA-370 (supersedes RA-324 AC05). The order in which an application card
@@ -197,32 +200,30 @@ class WorkItemsPage extends Page {
     if (opts.nation !== undefined) {
       await $('#field-nation').selectByAttribute('value', opts.nation)
     }
-    // RA-316. The charge is an optional passthrough field taking an INTEGER
-    // NUMBER OF PENCE — no fee arithmetic happens anywhere in the stack, so
-    // whatever a caller supplies is exactly what the duly-making page later
-    // renders (divided by 100).
+    // RA-316. The charge is a passthrough field taking an INTEGER NUMBER OF
+    // PENCE — no fee arithmetic happens anywhere in the stack, so whatever a
+    // caller supplies is exactly what the duly-making page later renders
+    // (divided by 100).
     //
-    // THERE IS NO PREFILL. The field is empty by default and nothing
-    // defaults it anywhere in the stack, so an item created without this
-    // renders "Not provided" as its charge. That is deliberate: a demo item
-    // has no charge to populate FROM, and inventing one would put a
-    // plausible fabricated figure on the screen where a regulator confirms
-    // payment. Any spec asserting a charge must therefore supply one — and
-    // if it forgets, the charge assertion fails rather than passing on a
-    // borrowed default, which is the right way round.
-    //
-    // Left untouched when the caller says nothing, so the many existing
-    // callers that never mention a charge are unaffected — same contract as
-    // `operatorEmail` above.
+    // RA-893: a payment date is taken only when the item's own charge is
+    // above 0, and every real re-accreditation submission carries one. So an
+    // item created here gets DEFAULT_CHARGE_PENCE unless the caller passes a
+    // charge, letting `dulyMake` enter a payment date as it would for a real
+    // application. Any spec asserting a particular charge still supplies its
+    // own (and varies it, see `createReAccreditation`). Pass
+    // `chargeAmountPence: null` for an item with no charge recorded: the field
+    // is left empty, and duly making it takes no payment date.
     //
     // A real visible input rather than schema-only passthrough, deliberately:
     // the create schema validates with `stripUnknown: true`, so a value with
     // no matching form control would be dropped silently, with no error and
     // no way for this form-driving page object to reach it.
-    if (opts.chargeAmountPence !== undefined) {
-      await $('#field-chargeAmountPence').setValue(
-        String(opts.chargeAmountPence)
-      )
+    const chargeAmountPence =
+      opts.chargeAmountPence === undefined
+        ? DEFAULT_CHARGE_PENCE
+        : opts.chargeAmountPence
+    if (chargeAmountPence !== null) {
+      await $('#field-chargeAmountPence').setValue(String(chargeAmountPence))
     }
     await $('[data-testid="create-work-item-submit"]').click()
     const banner = await $('[data-testid="work-item-success-banner"]')

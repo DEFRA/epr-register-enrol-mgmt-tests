@@ -218,38 +218,6 @@ class DulyMakingPage extends StandardLifecyclePage {
     return hrefs
   }
 
-  /**
-   * RA-495. The "Related change applications" section (ORS changes): every
-   * work item from the same submission, this one included, a submission of
-   * one too (RA-659, 2026-12-03).
-   */
-  relatedSection() {
-    return $('[data-testid="duly-making-related"]')
-  }
-
-  /**
-   * RA-495. Each related change application row as rendered:
-   * `{ reference, site, type, charge, status }`.
-   */
-  async relatedRows() {
-    const rows = await $$('[data-testid="duly-making-related-row"]')
-    const result = []
-    for (const row of rows) {
-      const cell = async (key) =>
-        (
-          await row.$(`[data-testid="duly-making-related-${key}"]`).getText()
-        ).trim()
-      result.push({
-        reference: await cell('reference'),
-        site: await cell('site'),
-        type: await cell('type'),
-        charge: await cell('charge'),
-        status: await cell('status')
-      })
-    }
-    return result
-  }
-
   async waitForDetailUrl(workItemId) {
     await browser.waitUntil(
       async () => {

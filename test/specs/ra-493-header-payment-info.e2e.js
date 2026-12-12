@@ -153,21 +153,25 @@ describe('RA-493 Duly Made payment information on the case header', () => {
   })
 
   describe('an application duly made without a recorded charge', () => {
-    // Negative path: an item created with no `chargeAmountPence` has a
-    // payment date once duly made but no charge to show. management-fe
-    // renders the `-` no-value fallback — it must NOT fall back to "Not
-    // received", which would contradict the payment date shown beside it.
+    // Negative path: an item created with no `chargeAmountPence` has no
+    // charge to show. RA-893: with no charge it takes no payment date either,
+    // so it is duly made without one. management-fe renders the `-`
+    // no-value fallback for the charge, not "Not received".
     let workItemId
 
     before(async () => {
-      workItemId = (await createReAccreditation('RA-493 No Charge Ltd')).id
-      await dulyMake(workItemId, { dayOffset: PAYMENT_DAY_OFFSET })
+      workItemId = (
+        await createReAccreditation('RA-493 No Charge Ltd', {
+          chargeAmountPence: null
+        })
+      ).id
+      await dulyMake(workItemId, { paymentDate: false })
       await workItems.openWorkItem(workItemId)
     })
 
-    it('still shows the recorded payment date', async () => {
+    it('records no payment date (RA-893)', async () => {
       await expect(detail.caseHeaderField('paymentDate')).toHaveText(
-        expectedPaymentDate(PAYMENT_DAY_OFFSET)
+        PAYMENT_NOT_RECEIVED
       )
     })
 
