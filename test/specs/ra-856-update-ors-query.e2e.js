@@ -7,12 +7,9 @@ import { dulyMake } from '../support/standard-lifecycle-journey.js'
 import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
 
 /**
- * RA-856. A caseworker can query an ORS update (approved or registered) as
- * they query a new ORS: a reason only, before or after it is duly made.
- *
- *   approved    Query is offered, and the query form says it is about the ORS
- *               and its BES evidence
- *   registered  the same, but the form is about the ORS alone (no BES)
+ * RA-856. A caseworker can query an ORS update (approved or registered)
+ * once it is duly made, giving a reason only: Query is offered on the item
+ * detail page and the query is raised.
  *
  * The operator's response, Continue review and approval are covered by
  * management-be's UpdateOverseasSiteQueryEndpointTests, as they need the
