@@ -99,7 +99,9 @@ export function buildWorkItemSubmission({
  *
  * `fields` is either an object spread over the base payload, or a function
  * that receives the base payload and returns the whole payload, for a fixture
- * that must leave a base field out (e.g. an exporter has no location).
+ * that must leave a base field out (e.g. an exporter has no location) or
+ * derive a field from a base one (e.g. an org number chosen from the
+ * generated `organisationName`).
  */
 export async function createWorkItemViaApi(options) {
   const body = buildWorkItemSubmission(options)

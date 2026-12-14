@@ -360,9 +360,10 @@ class WorkItemsPage extends Page {
   /**
    * RA-324 phase-2 merged the separate Org ID / Org name inputs into one
    * "Organisation name or ID" search (data-testid work-items-filter-org-search,
-   * param `organisation`) that matches organisation name OR operator org id
-   * (case-insensitive; registration id is NOT matched — the Registration ID
-   * filter was removed). searchByOrgName and searchByOrgId are retained as
+   * param `organisation`) that matches organisation name partially OR, since
+   * RA-898, the operator org id or org number exactly (case-insensitive;
+   * registration id is NOT matched — the Registration ID filter was
+   * removed). searchByOrgName and searchByOrgId are retained as
    * intent-revealing aliases so existing call sites keep working — both drive
    * the one combined field.
    */
