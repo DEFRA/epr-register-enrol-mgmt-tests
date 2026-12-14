@@ -115,10 +115,17 @@ export async function storedItem(organisationId, itemId) {
 /**
  * Deletes the organisation's change requests, the work items of `typeIds`
  * case management raised for them and the submissions those came in.
+ * `changeRequestFilter` narrows which change requests are deleted (RA-497:
+ * only the tonnage band upgrades).
  *
  * @returns {Promise<{ changeRequests: number, workItems: number, submissions: number }>}
  */
-export async function deleteChangeRequests(client, organisationId, typeIds) {
+export async function deleteChangeRequests(
+  client,
+  organisationId,
+  typeIds,
+  changeRequestFilter = {}
+) {
   const operator = client.db(OPERATOR_DATABASE)
   const caseManagement = client.db(CASE_MANAGEMENT_DATABASE)
   const workItemFilter = {
@@ -137,7 +144,7 @@ export async function deleteChangeRequests(client, organisationId, typeIds) {
     .deleteMany(workItemFilter)
   const changeRequests = await operator
     .collection('accreditationChangeRequests')
-    .deleteMany({ organisationId })
+    .deleteMany({ ...changeRequestFilter, organisationId })
 
   return {
     changeRequests: changeRequests.deletedCount,

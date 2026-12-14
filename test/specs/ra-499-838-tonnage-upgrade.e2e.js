@@ -32,7 +32,7 @@ import {
   startAssessment
 } from '../support/standard-lifecycle-journey.js'
 import { statusPushes } from '../support/status-push-audit.js'
-import { formatUkHeaderDate } from '../support/uk-time.js'
+import { formatUkDateGds } from '../support/uk-time.js'
 
 const NO_VALUE = '-'
 const PAYMENT_NOT_RECEIVED = 'Not received'
@@ -44,9 +44,10 @@ const TAB_KEYS = [
   'application-history'
 ]
 
-// RA-497 decision 8: new references have a 4-digit sequence.
+// RA-497 decision 8: new references have a 4-digit sequence. The SUB
+// sequence never wraps, so it grows past 9999 on a long-lived stack.
 const APPLICATION_REFERENCE = /^IYC-TON-\d{4}-\d{4}$/
-const SUBMISSION_REFERENCE = /^SUB-\d{4}-\d{4}$/
+const SUBMISSION_REFERENCE = /^SUB-\d{4}-\d{4,}$/
 
 /** Pence as the case header and duly making page show them: £1,738.00. */
 const pounds = (pence) =>
@@ -64,9 +65,10 @@ const PENDING_BANNER_SENTENCE = (outcome) =>
  *
  *   card      RA-499: "Upgrade tonnage", "SUB-… (1 request)", Not started,
  *             a 4-digit IYC-TON reference; listed under the Tonnage band
- *             upgrade application type only; a re-send is one card
- *   header    RA-838: the organisation, the nine meta items (charge from the
- *             request, payment date "Not received", submitted date)
+ *             upgrade application type only; a re-send is one card; no
+ *             registration or accreditation number or site line (as ORS)
+ *   header    RA-838: the organisation, the eight meta items (charge from the
+ *             request, payment date "Not received"; no submitted date)
  *   tabs      the four ORS tabs; Related change applications (1) lists the
  *             request itself; the Accreditation summary answers
  *   summary   "Requested": Tonnage band, Previous and Requested, "Changed"
@@ -177,7 +179,29 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       await expect(workItems.tileField(id, 'org-name')).toHaveText(
         approval.organisationName
       )
+      await expect(workItems.tileField(id, 'org-id')).toHaveText(
+        String(approval.operatorOrgNumber)
+      )
+      await expect(workItems.tileField(id, 'material')).toHaveText('Plastic')
+      const { submittedAt } = await getWorkItem(id)
+      await expect(workItems.tileField(id, 'submitted-on')).toHaveText(
+        formatUkDateGds(new Date(submittedAt))
+      )
+      await expect(workItems.tileField(id, 'assigned-to')).toHaveText(
+        'Unassigned'
+      )
+    })
+
+    it('shows no registration number, accreditation number or site line, as an ORS card', async () => {
+      const { id } = approval.workItem
       expect(await workItems.tileHasRegistrationNumber(id)).toBe(false)
+      expect(await workItems.tileHasField(id, 'application-registration')).toBe(
+        false
+      )
+      expect(await workItems.tileHasField(id, 'application-site')).toBe(false)
+      expect(await workItems.tileFor(id).getText()).not.toContain(
+        approval.payload.accreditationReference
+      )
     })
 
     it('is listed under the "Tonnage band upgrade" application type', async () => {
@@ -203,9 +227,8 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       await workItems.openWorkItem(approval.workItem.id)
     })
 
-    it('heads the case with the organisation and the nine meta items', async () => {
+    it('heads the case with the organisation and the eight meta items, no submitted date', async () => {
       const { payload } = approval
-      const { submittedAt } = await getWorkItem(approval.workItem.id)
       await expect(detail.upgradeTonnageBandDetail()).toExist()
       await expect(detail.caseHeaderField('orgName')).toHaveText(
         payload.organisationName
@@ -215,11 +238,10 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
-        `Accreditation number: ${payload.accreditationReference}`,
         'Material: Plastic',
+        `Accreditation number: ${payload.accreditationReference}`,
         `Charge: ${pounds(payload.chargePence)}`,
-        `Payment date: ${PAYMENT_NOT_RECEIVED}`,
-        `Submitted date: ${formatUkHeaderDate(new Date(submittedAt))}`
+        `Payment date: ${PAYMENT_NOT_RECEIVED}`
       ])
     })
 
@@ -495,7 +517,7 @@ describeIfMonorepoMongo(
         const banner = await detail.flashBannerText()
         expect(banner).toContain('Request granted')
         expect(banner).toContain(
-          'The applicant has been contacted and request is granted.'
+          'The applicant has been contacted and the request is granted.'
         )
         expect(await detail.hasPendingContactBanner()).toBe(false)
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
@@ -538,7 +560,7 @@ describeIfMonorepoMongo(
         expect(await detail.stateTagText()).toBe('Refused')
         await detail.assertFlashBanner()
         expect(await detail.flashBannerText()).toContain(
-          'The applicant has been contacted and request is refused.'
+          'The applicant has been contacted and the request is refused.'
         )
       })
 

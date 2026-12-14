@@ -1863,8 +1863,9 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-838. A row of the table as { label, changed, previous, requested,
-   * tagged }: its label (without the tag), its data-changed, the text of each
-   * side and whether it carries the "Changed" tag.
+   * tagged, tagText }: its label (without the tag), its data-changed, the text
+   * of each side, whether it carries the "Changed" tag and that tag's text
+   * (null when untagged).
    */
   async upgradeTonnageBandRow(key) {
     const row = $(`[data-testid="upgrade-tonnage-band-row-${key}"]`)

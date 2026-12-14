@@ -255,7 +255,12 @@ export async function recordCardPayment(
  */
 export const TONNAGE_UPGRADE_TYPE_ID = 'upgrade-tonnage-band'
 
-/** The operator backend's tonnage band fees (AccreditationChargeCalculator), in pence. */
+/**
+ * The operator backend's tonnage band fees, in pence: a copy of
+ * `TonnageFeesPounds` in epr-register-enrol-backend's
+ * AccreditationChargeCalculator.cs (lines 32-38), which nothing here checks.
+ * Update both together, or the charges asserted here go silently stale.
+ */
 const TONNAGE_BAND_FEE_PENCE = {
   UpTo500: 54600,
   UpTo5000: 218400,
@@ -305,7 +310,6 @@ export function buildTonnageBandUpgradeRequest({
   const operatorOrgNumber = randomInt(100000, 1000000)
   const payload = {
     operatorRequestId: `e2e-request-${token}`,
-    changeType: TONNAGE_UPGRADE_TYPE_ID,
     operatorOrganisationId: `e2e-${token}`,
     organisationName,
     operatorOrgNumber,

@@ -28,9 +28,9 @@ import { ObjectId } from 'mongodb'
 import { expectStatus, operatorBackendRequest } from './backend-api.js'
 import { SIMULATED_DELIVERED_EMAIL } from './operator-backend-api.js'
 import {
-  CASE_MANAGEMENT_DATABASE,
   OPERATOR_DATABASE,
   changesPath,
+  deleteChangeRequests,
   findSeededAccreditation,
   getChangeRequests,
   guidString,
@@ -49,7 +49,10 @@ export const TONNAGE_UPGRADE_ORGANISATION_ID = '50020'
 /** The band the reset puts the accreditation on: the lowest. */
 export const STARTING_BAND = 'UpTo500'
 
-// PlannedTonnageBand as the legacy application stores it (an int).
+// PlannedTonnageBand as the legacy application stores it (an int): the C#
+// enum's ordinals, written as an int only because that backend uses the
+// default (non-string) enum serialisation. Reordering the enum or storing it
+// as a string breaks this.
 const STORED_BAND = { UpTo500: 0, UpTo5000: 1, UpTo10000: 2, Over10000: 3 }
 
 // The version a grant writes on the domain model's Accreditation.
@@ -80,30 +83,26 @@ export async function resetTonnageUpgradeOrganisation(
 ) {
   return withMongo(async (client) => {
     const operator = client.db(OPERATOR_DATABASE)
-    const caseManagement = client.db(CASE_MANAGEMENT_DATABASE)
-    const workItemFilter = {
-      typeId: TONNAGE_UPGRADE_TYPE_ID,
-      'payload.operatorOrganisationId': organisationId
-    }
-    const requestIds = await caseManagement
-      .collection('workItems')
-      .distinct('payload.operatorRequestId', workItemFilter)
-    const submissions = await caseManagement
-      .collection('submissions')
-      .deleteMany({ _id: { $in: requestIds } })
-    const workItems = await caseManagement
-      .collection('workItems')
-      .deleteMany(workItemFilter)
-    const changeRequests = await operator
-      .collection('accreditationChangeRequests')
-      .deleteMany({ organisationId, tonnageBandUpgrade: { $ne: null } })
+    const deleted = await deleteChangeRequests(
+      client,
+      organisationId,
+      [TONNAGE_UPGRADE_TYPE_ID],
+      { tonnageBandUpgrade: { $ne: null } }
+    )
 
     const applications = operator.collection('accreditationApplications')
     const _id = new ObjectId(applicationId)
-    await applications.updateOne(
-      { _id },
+    const { matchedCount } = await applications.updateOne(
+      { _id, organisationId },
       { $set: { 'prns.plannedTonnageBand': STORED_BAND[band] } }
     )
+    if (matchedCount !== 1) {
+      // Found through that backend's API, so it is there: a reset that
+      // silently skipped it would leave a granted band behind.
+      throw new Error(
+        `No accreditation application ${applicationId} of org ${organisationId} to reset`
+      )
+    }
 
     const mismatches = []
     let accreditationVersions = 0
@@ -122,12 +121,7 @@ export async function resetTonnageUpgradeOrganisation(
         `resetTonnageUpgradeOrganisation left org ${organisationId} with ${mismatches.length} domain model mismatch(es):\n  ${mismatches.join('\n  ')}`
       )
     }
-    return {
-      changeRequests: changeRequests.deletedCount,
-      workItems: workItems.deletedCount,
-      submissions: submissions.deletedCount,
-      accreditationVersions
-    }
+    return { ...deleted, accreditationVersions }
   })
 }
 
