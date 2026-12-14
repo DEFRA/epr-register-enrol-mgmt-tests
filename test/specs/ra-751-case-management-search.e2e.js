@@ -14,7 +14,6 @@ import {
   expectForbidden,
   expectOnlyTheGateRefuses
 } from '../support/admin-ui-caller.js'
-import { uniqueOrganisationIdGroup } from '../support/operator-backend-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import {
   ACCREDITATION_CORRECTED_WORK_ITEM,
@@ -456,11 +455,10 @@ describe('RA-751 Case management search', () => {
     // organisation, so one search for its id (an exact match since RA-898)
     // returns the two of them.
     it('gets null for a stored field that is not a string, and the rest of the page', async () => {
-      const operatorOrganisationId = `${uniqueOrganisationIdGroup()}ra751`
       const wellFormed = await createWorkItemViaApi({
-        organisationNamePrefix: 'RA-751 well-formed',
-        fields: { operatorOrganisationId }
+        organisationNamePrefix: 'RA-751 well-formed'
       })
+      const { operatorOrganisationId } = wellFormed
       const malformed = await createWorkItemViaApi({
         organisationNamePrefix: 'RA-751 malformed',
         fields: {

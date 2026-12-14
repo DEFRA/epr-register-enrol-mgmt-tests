@@ -47,6 +47,9 @@ describe('RA-898 Applications list — search by organisation ID', () => {
       })
     })
     orgNumber = String(item.payload.operatorOrgNumber)
+    // A fixture check, not a test: were the org number inside the
+    // organisation id, the id could not show that the org number is searched.
+    expect(item.operatorOrganisationId).not.toContain(orgNumber)
     await login.login()
   })
 
@@ -60,11 +63,6 @@ describe('RA-898 Applications list — search by organisation ID', () => {
     await workItems.resetFilters()
   })
 
-  it('submits an item whose organisation ID is not its org number', () => {
-    expect(orgNumber).toMatch(/^\d{6}$/)
-    expect(item.operatorOrganisationId).not.toContain(orgNumber)
-  })
-
   it('lists the application when searched by its org number', async () => {
     await workItems.searchByOrgId(orgNumber)
     await expect(workItems.workItemLink(item.id)).toExist()
@@ -74,8 +72,8 @@ describe('RA-898 Applications list — search by organisation ID', () => {
     const partial = orgNumber.slice(0, PARTIAL_LENGTH)
     await workItems.searchByOrgId(partial)
     // The search was applied, so the item's absence is the filter's doing.
-    const labels = await workItems.activeFilterLabels()
-    expect(labels.some((l) => l.includes(partial))).toBe(true)
+    // The organisation filter's tag is labelled with the searched text alone.
+    expect(await workItems.activeFilterLabels()).toContain(partial)
     await expect(workItems.workItemLink(item.id)).not.toExist()
   })
 })

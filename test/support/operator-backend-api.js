@@ -52,7 +52,11 @@ function applicationPath(organisationId, applicationId, suffix = '') {
  * `e2e-3f9a1c2e4b5d-`. The work item's organisation name embeds the
  * organisation id, so searching the worklist by this prefix finds exactly the
  * items created with it, the same way `uniqueOrganisationName` tokens scope a
- * set of case-management-only items.
+ * set of case-management-only items. It finds them by that name, which is
+ * matched partially: since RA-898 the organisation id itself is matched
+ * exactly, so the prefix alone never matches it. It is a prefix, not an
+ * organisation id: to search for one organisation, use an item's own
+ * `operatorOrganisationId`.
  */
 export function uniqueOrganisationIdGroup() {
   return `e2e-${hex()}-`
