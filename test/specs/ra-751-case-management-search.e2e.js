@@ -43,9 +43,10 @@ import {
  *
  *   - `q`: a case-insensitive substring match on the work item id,
  *     `accreditationId`, `applicationReference` (the ticket's "RA-
- *     reference"), `operatorOrganisationId` and `organisationName`; blank
- *     means no filter; over 100 characters (after trimming) or sent twice is
- *     a 400;
+ *     reference") and `organisationName`, and (RA-898) an exact,
+ *     case-insensitive match on `operatorOrganisationId` or, for digits, on
+ *     the org number `operatorOrgNumber`; blank means no filter; over 100
+ *     characters (after trimming) or sent twice is a 400;
  *   - `assigned=true|false`: has an assignee or not; any other value, or
  *     combined with `unassigned` or `assigneeId`, is a 400;
  *   - `archived=true|false`: `payload.archivedAt` set or not; any other value
@@ -451,17 +452,19 @@ describe('RA-751 Case management search', () => {
 
     // A stored field of the wrong type comes in through POST /work-items,
     // which does not check the types of these fields. It costs the Admin UI
-    // that one field of that one item, not the page.
+    // that one field of that one item, not the page. Both items belong to one
+    // organisation, so one search for its id (an exact match since RA-898)
+    // returns the two of them.
     it('gets null for a stored field that is not a string, and the rest of the page', async () => {
-      const group = uniqueOrganisationIdGroup()
+      const operatorOrganisationId = `${uniqueOrganisationIdGroup()}ra751`
       const wellFormed = await createWorkItemViaApi({
         organisationNamePrefix: 'RA-751 well-formed',
-        fields: { operatorOrganisationId: `${group}well-formed` }
+        fields: { operatorOrganisationId }
       })
       const malformed = await createWorkItemViaApi({
         organisationNamePrefix: 'RA-751 malformed',
         fields: {
-          operatorOrganisationId: `${group}malformed`,
+          operatorOrganisationId,
           organisationName: 751
         }
       })
@@ -470,7 +473,7 @@ describe('RA-751 Case management search', () => {
         751
       )
 
-      const { items } = await adminUiSearch({ q: group })
+      const { items } = await adminUiSearch({ q: operatorOrganisationId })
       const payloadOf = (id) => items.find((item) => item.id === id)?.payload
       expect(items).toHaveLength(2)
       expect(payloadOf(malformed.id)).toEqual({
