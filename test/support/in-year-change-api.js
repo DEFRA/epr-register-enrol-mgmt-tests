@@ -242,3 +242,119 @@ export async function recordCardPayment(
   )
   return body
 }
+
+/**
+ * RA-497 / RA-499. A tonnage band upgrade (`upgrade-tonnage-band`): one
+ * operator request to move an Approved accreditation to a higher tonnage
+ * band, posted to management-be's `POST /work-items` as the operator backend
+ * sends it (`BuildTonnageBandUpgradePayload` in epr-register-enrol-backend's
+ * HttpCaseWorkingApiAdapter.cs; the contract is management-be's
+ * docs/work-items.md, "Tonnage band upgrade"). It is not split per site: one
+ * request is one work item, and management-be answers with that work item,
+ * not the split `{ submissionReference, workItems }` shape.
+ */
+export const TONNAGE_UPGRADE_TYPE_ID = 'upgrade-tonnage-band'
+
+/** The operator backend's tonnage band fees (AccreditationChargeCalculator), in pence. */
+const TONNAGE_BAND_FEE_PENCE = {
+  UpTo500: 54600,
+  UpTo5000: 218400,
+  UpTo10000: 327600,
+  Over10000: 396500
+}
+
+/** The admin fee on every tonnage band upgrade (£100), in pence. */
+export const TONNAGE_UPGRADE_ADMIN_FEE_PENCE = 10000
+
+/** The charge for an upgrade: the band fee difference plus the admin fee. */
+export const tonnageUpgradeChargePence = (fromBand, toBand) =>
+  TONNAGE_BAND_FEE_PENCE[toBand] -
+  TONNAGE_BAND_FEE_PENCE[fromBand] +
+  TONNAGE_UPGRADE_ADMIN_FEE_PENCE
+
+/** How management-fe labels each band (the re-accreditation summary's labels). */
+export const TONNAGE_BAND_LABELS = {
+  UpTo500: 'Up to 500 tonnes',
+  UpTo5000: 'Up to 5,000 tonnes',
+  UpTo10000: 'Up to 10,000 tonnes',
+  Over10000: 'More than 10,000 tonnes'
+}
+
+/**
+ * Build, without sending, a tonnage band upgrade request from `fromBand` to
+ * `toBand`:
+ *
+ *   { payload, organisationName, operatorOrgNumber, token }
+ *
+ * Unique to its run as the add-ORS request is: a fresh `operatorRequestId`
+ * and an `e2e-` organisation id, so the Accreditation summary tab is answered
+ * from management-be's stable test accreditation (TestOrganisations). The
+ * accreditation application id is top level (there is no site), which that
+ * tab reads. `chargePence` is top level too: the band fee difference plus the
+ * admin fee.
+ */
+export function buildTonnageBandUpgradeRequest({
+  organisationNamePrefix,
+  fromBand = 'UpTo500',
+  toBand = 'UpTo5000',
+  material = 'Plastic',
+  wasteProcessingType = 'Exporter'
+}) {
+  const token = hex()
+  const organisationName = uniqueOrganisationName(organisationNamePrefix)
+  const operatorOrgNumber = randomInt(100000, 1000000)
+  const payload = {
+    operatorRequestId: `e2e-request-${token}`,
+    changeType: TONNAGE_UPGRADE_TYPE_ID,
+    operatorOrganisationId: `e2e-${token}`,
+    organisationName,
+    operatorOrgNumber,
+    material,
+    nation: 'England',
+    accreditationYear: new Date().getUTCFullYear(),
+    accreditationApplicationId: `e2e-accreditation-${token}`,
+    registrationId: `e2e-registration-${token}`,
+    registrationReference: `R26EX${operatorOrgNumber}PL`,
+    accreditationReference: `A26EX${operatorOrgNumber}PL`,
+    wasteProcessingType,
+    chargePence: tonnageUpgradeChargePence(fromBand, toBand),
+    paymentReference: `PR/PK/EXP/${operatorOrgNumber}`,
+    submittedBy: ADD_ORS_SUBMITTED_BY,
+    tonnageBand: { fromBand, toBand }
+  }
+  return { payload, organisationName, operatorOrgNumber, token }
+}
+
+/**
+ * Post `payload` to management-be as a tonnage band upgrade and return the
+ * raw `{ status, headers, body }`, whatever the status.
+ */
+export function postTonnageBandUpgradeRequest(payload) {
+  return managementBeRequest('POST', '/work-items', {
+    body: { typeId: TONNAGE_UPGRADE_TYPE_ID, source: 'mgmt-tests', payload }
+  })
+}
+
+/**
+ * Submit a tonnage band upgrade request (see `buildTonnageBandUpgradeRequest`)
+ * and return
+ *
+ *   { workItem: { id, applicationReference }, submissionReference,
+ *     organisationName, operatorOrgNumber, payload }
+ */
+export async function submitTonnageBandUpgradeRequest(options) {
+  const request = buildTonnageBandUpgradeRequest(options)
+  const { body } = expectStatus(
+    await postTonnageBandUpgradeRequest(request.payload),
+    201,
+    `submit the tonnage band upgrade for "${request.organisationName}"`
+  )
+  return {
+    ...request,
+    submissionReference: body.payload.submissionReference,
+    workItem: {
+      id: body.id,
+      applicationReference: body.payload.applicationReference
+    }
+  }
+}
