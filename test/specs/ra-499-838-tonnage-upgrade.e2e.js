@@ -237,8 +237,8 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
-        'Material: Plastic',
         `Accreditation number: ${payload.accreditationReference}`,
+        'Material: Plastic',
         `Charge: ${pounds(payload.chargePence)}`,
         `Payment date: ${PAYMENT_NOT_RECEIVED}`
       ])
