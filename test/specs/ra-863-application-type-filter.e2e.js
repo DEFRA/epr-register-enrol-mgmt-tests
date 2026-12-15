@@ -13,7 +13,7 @@ import { createWorkItemViaApi } from '../support/work-item-api.js'
 /**
  * RA-863 (AC01–AC05). The Application type filter is one flat list of
  * checkboxes: the in-year change types (New ORS, Update ORS, Withdraw ORS,
- * Tonnage band upgrade) sit inline after Re-accreditation. The types with no
+ * Upgrade tonnage) sit inline after Re-accreditation. The types with no
  * work item type yet (Accreditation, Registration application, Payment of
  * annual registration fee) are not offered, and their old values are
  * ignored. The old
@@ -24,7 +24,7 @@ import { createWorkItemViaApi } from '../support/work-item-api.js'
  * An add-ORS request, an ORS update request, an ORS withdrawal request, a
  * tonnage band upgrade (RA-499) and a (reprocessor) re-accreditation, each
  * under its own `e2e-` organisation, share an organisation name token, so an
- * organisation search lists exactly these five. The "Tonnage band upgrade"
+ * organisation search lists exactly these five. The "Upgrade tonnage"
  * option lists only the tonnage band upgrade (`upgrade-tonnage-band`).
  */
 describe('RA-863 flat Application type filter', () => {
@@ -41,7 +41,7 @@ describe('RA-863 flat Application type filter', () => {
     { value: 'new-ors', label: 'New ORS' },
     { value: 'update-ors', label: 'Update ORS' },
     { value: 'withdraw-ors', label: 'Withdraw ORS' },
-    { value: 'tonnage-band-upgrade', label: 'Tonnage band upgrade' }
+    { value: 'tonnage-band-upgrade', label: 'Upgrade tonnage' }
   ]
 
   const sorted = (ids) => [...ids].sort()
@@ -159,14 +159,12 @@ describe('RA-863 flat Application type filter', () => {
   })
 
   // RA-499: the option lists the tonnage band upgrade (`upgrade-tonnage-band`).
-  it('AC03: lists only the tonnage band upgrade for "Tonnage band upgrade"', async () => {
+  it('AC03: lists only the tonnage band upgrade for "Upgrade tonnage"', async () => {
     await workItems.checkApplicationType('tonnage-band-upgrade')
     await workItems.applyFilters()
 
     expect(await workItems.listedIds()).toEqual([tonnageId])
-    expect(await workItems.activeFilterLabels()).toContain(
-      'Tonnage band upgrade'
-    )
+    expect(await workItems.activeFilterLabels()).toContain('Upgrade tonnage')
   })
 
   it('ANDs with Applicant type', async () => {

@@ -64,14 +64,15 @@ const PENDING_BANNER_SENTENCE = (outcome) =>
  * (support/in-year-change-api.js), under `e2e-` organisations:
  *
  *   card      RA-499: "Upgrade tonnage", "SUB-… (1 request)", Not started,
- *             a 4-digit IYC-TON reference; listed under the Tonnage band
- *             upgrade application type only; a re-send is one card; no
+ *             a 4-digit IYC-TON reference; listed under the Upgrade
+ *             tonnage application type only; a re-send is one card; no
  *             registration or accreditation number or site line (as ORS)
  *   header    RA-838: the organisation, the eight meta items (charge from the
  *             request, payment date "Not received"; no submitted date)
  *   tabs      the four ORS tabs; Related change applications (1) lists the
  *             request itself; the Accreditation summary answers
- *   summary   "Requested": Tonnage band, Previous and Requested, "Changed"
+ *   summary   "Requested": Tonnage band, Previous and Requested, no "Changed"
+ *             tag (RA-497)
  *   duly make the payment date is asked for (the request is charged)
  *   decide    no valid from date; "Request approved" / "Request refused"
  *             banners; no Query at any point
@@ -204,13 +205,11 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       )
     })
 
-    it('is listed under the "Tonnage band upgrade" application type', async () => {
+    it('is listed under the "Upgrade tonnage" application type', async () => {
       await workItems.checkApplicationType('tonnage-band-upgrade')
       await workItems.applyFilters()
       expect(await workItems.listedIds()).toEqual([approval.workItem.id])
-      expect(await workItems.activeFilterLabels()).toContain(
-        'Tonnage band upgrade'
-      )
+      expect(await workItems.activeFilterLabels()).toContain('Upgrade tonnage')
     })
 
     it('is not listed under another in-year change type', async () => {
@@ -253,7 +252,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       )
     })
 
-    it('shows the requested band against the previous one, tagged "Changed"', async () => {
+    it('shows the requested band against the previous one, with no "Changed" tag', async () => {
       await expect(detail.upgradeTonnageBandHeading()).toHaveText('Requested')
       expect(await detail.upgradeTonnageBandRowKeys()).toEqual(['tonnage-band'])
       expect(await detail.upgradeTonnageBandRow('tonnage-band')).toEqual({
@@ -261,8 +260,8 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         changed: 'true',
         previous: TONNAGE_BAND_LABELS.UpTo500,
         requested: TONNAGE_BAND_LABELS.UpTo5000,
-        tagged: true,
-        tagText: 'Changed'
+        tagged: false,
+        tagText: null
       })
     })
 
@@ -271,14 +270,14 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       expect(await detail.hasAddOrsQueryCta()).toBe(false)
     })
 
-    it('lists the request itself, as plain text, on Related change applications', async () => {
+    it('lists the request itself, as plain text with no site line, on Related change applications', async () => {
       await detail.gotoRelatedRequests()
       const rows = await detail.relatedRequestsRows()
       expect(rows).toHaveLength(1)
       expect(rows[0]).toMatchObject({
         reference: approval.workItem.applicationReference,
         link: null,
-        site: NO_VALUE,
+        site: null,
         type: 'Upgrade tonnage'
       })
     })

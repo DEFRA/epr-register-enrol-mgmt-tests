@@ -778,7 +778,8 @@ class WorkItemDetailPage extends Page {
   /**
    * RA-770. The Related change applications table's rows, in page order, as
    *   { reference, link, site, type, charge, status }
-   * where `link` is the reference's href.
+   * where `link` is the reference's href and `site` is null for a row with no
+   * site line (RA-497: a tonnage band upgrade has no site).
    */
   async relatedRequestsRows() {
     const rows = await $$('[data-testid="related-requests-row"]')
@@ -791,7 +792,11 @@ class WorkItemDetailPage extends Page {
         link: await row
           .$('[data-testid="related-requests-reference"]')
           .getAttribute('href'),
-        site: await text('site'),
+        site: (await row
+          .$('[data-testid="related-requests-site"]')
+          .isExisting())
+          ? await text('site')
+          : null,
         type: await text('type'),
         charge: await text('charge'),
         status: await text('status')
