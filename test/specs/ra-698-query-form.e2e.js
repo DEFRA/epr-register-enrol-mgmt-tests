@@ -89,6 +89,10 @@ describe('RA-698 combined ORS and BES query scope', () => {
       await expect($('#field-reason')).toBeDisplayed()
       await expect($('[data-testid="query-submit"]')).toBeDisplayed()
       await expect($('[data-testid="query-cancel"]')).toBeDisplayed()
+      // RA-904: the reason is internal, as for a re-accreditation query.
+      await expect(query.reasonHint()).toHaveText(
+        'The reason you provide is for internal use only.'
+      )
     })
 
     it('Cancel returns to the add-ORS detail page without querying', async () => {
