@@ -53,6 +53,20 @@ export function todayInUk() {
   return { day: parts.day, month: parts.month, year: parts.year }
 }
 
+/**
+ * RA-884. The page's blocks, by name, in the order `blockOrder()` reports
+ * them. Every one is selected by its own testid except the H1.
+ */
+const DECISION_PAGE_BLOCKS = {
+  heading: 'h1',
+  'open-query-banner': '[data-testid="log-decision-open-query-banner"]',
+  'error-summary': '[data-testid="log-decision-error-summary"]',
+  warning: '[data-testid="log-decision-warning"]',
+  form: '[data-testid="log-decision-form"]'
+}
+
+const squash = (text) => text.replace(/\s+/g, ' ').trim()
+
 class DecisionPage extends StandardLifecyclePage {
   constructor() {
     super('decision')
@@ -226,6 +240,63 @@ class DecisionPage extends StandardLifecyclePage {
   async warningTextText() {
     const text = await this.warningText().getText()
     return text.replace(/^Warning\s*/, '').trim()
+  }
+
+  /**
+   * RA-884. The "final" warning block itself, by the testid management-fe
+   * stamps on it. `warningText()` above reads its copy.
+   */
+  warning() {
+    return $('[data-testid="log-decision-warning"]')
+  }
+
+  // ── RA-884: the open-query banner ───────────────────────────────────────── //
+
+  /**
+   * RA-884 (AC01, AC04, grill 14). The GOV.UK "Important" notification banner
+   * shown while a query is open: making the determination closes the query.
+   * Rendered only in `queried` (AC03), directly under the H1 and above the
+   * "final" warning, which stays.
+   */
+  openQueryBanner() {
+    return $('[data-testid="log-decision-open-query-banner"]')
+  }
+
+  async hasOpenQueryBanner() {
+    return this.openQueryBanner().isExisting()
+  }
+
+  async openQueryBannerTitle() {
+    return (
+      await this.openQueryBanner()
+        .$('.govuk-notification-banner__title')
+        .getText()
+    ).trim()
+  }
+
+  /** The banner body, whitespace-collapsed. */
+  async openQueryBannerText() {
+    return squash(
+      await this.openQueryBanner()
+        .$('.govuk-notification-banner__content')
+        .getText()
+    )
+  }
+
+  /**
+   * RA-884. The page's blocks present, in document order, by the names in
+   * `DECISION_PAGE_BLOCKS` (for example `['heading', 'open-query-banner',
+   * 'warning', 'form']`), so a spec can assert placement: what comes directly
+   * under the H1, and what comes before the radios.
+   */
+  async blockOrder() {
+    return browser.execute((blocks) => {
+      const names = Object.keys(blocks)
+      const selector = Object.values(blocks).join(', ')
+      return Array.from(document.querySelectorAll(selector)).map((element) =>
+        names.find((name) => element.matches(blocks[name]))
+      )
+    }, DECISION_PAGE_BLOCKS)
   }
 
   /**
