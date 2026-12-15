@@ -522,7 +522,7 @@ describeIfMonorepoMongo(
         const banner = await detail.flashBannerText()
         expect(banner).toContain('Request granted')
         expect(banner).toContain(
-          'The applicant has been contacted and the request is granted.'
+          'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
         )
         expect(await detail.hasPendingContactBanner()).toBe(false)
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
@@ -565,7 +565,7 @@ describeIfMonorepoMongo(
         expect(await detail.stateTagText()).toBe('Refused')
         await detail.assertFlashBanner()
         expect(await detail.flashBannerText()).toContain(
-          'The applicant has been contacted and the request is refused.'
+          'The applicant has been contacted and the tonnage band stays as it was.'
         )
       })
 
