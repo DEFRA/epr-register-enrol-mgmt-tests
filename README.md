@@ -197,11 +197,11 @@ upgrades, which need the monorepo root stack's seeded orgs 50019, 50025 and
   confirming applicant contact then grants it there (the accreditation moves
   to the requested band) or refuses it. No API creates an Approved
   accreditation with a tonnage band, so it uses org 50020's Plastic exporter
-  accreditation and sets its band in the stack's MongoDB.
+  accreditation, which the dev seed puts on "Up to 500 tonnes".
   ra-499-838-tonnage-upgrade.e2e.js resets 50020 before and after: it deletes
   the org's tonnage band upgrade requests, including any made by hand on the
-  stack, and their work items and submissions, puts the band back to
-  "Up to 500 tonnes" and, with dual-write on, rolls the domain model
+  stack, and their work items and submissions, puts the band back to the
+  seeded "Up to 500 tonnes" and, with dual-write on, rolls the domain model
   Accreditation's band changes back, failing on anything there it did not
   expect. It skips without `MONOREPO_MONGO_URL` or on a stack with no such
   org. Don't run it while you test tonnage band upgrades by hand on 50020, or

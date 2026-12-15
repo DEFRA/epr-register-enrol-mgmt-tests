@@ -7,13 +7,14 @@
  * accreditation to the requested band, a refusal changes nothing.
  *
  * An upgrade needs the current year's Approved accreditation with a tonnage
- * band, which no API creates and no dev seed gives. So these use org 50020's
- * Plastic exporter accreditation (DevExporterAccreditationSeedService gives it
- * no change requests and no other spec grants anything on it) and set its band
- * in the stack's MongoDB first. That accreditation exists only on the
- * DEFRA/epr-register-enrol monorepo's root stack (Development dev seed), with
- * MONOREPO_MONGO_URL set (see operator-journey-store.js); anywhere else
- * `findTonnageUpgradeAccreditation` returns null and the spec skips.
+ * band, which no API creates. So these use org 50020's Plastic exporter
+ * accreditation, which the dev seed puts on the lowest band (DevExporterOrg)
+ * with no change requests, and no other spec grants anything on it. The reset
+ * (before and after) puts its band back to that seeded band in the stack's
+ * MongoDB, in case a grant or a hand edit moved it. That accreditation exists
+ * only on the DEFRA/epr-register-enrol monorepo's root stack (Development dev
+ * seed), with MONOREPO_MONGO_URL set (see operator-journey-store.js); anywhere
+ * else `findTonnageUpgradeAccreditation` returns null and the spec skips.
  *
  * A grant is one-way, so `resetTonnageUpgradeOrganisation` deletes the
  * organisation's tonnage requests, the work items and submissions case
@@ -46,7 +47,7 @@ export {
 
 export const TONNAGE_UPGRADE_ORGANISATION_ID = '50020'
 
-/** The band the reset puts the accreditation on: the lowest. */
+/** The band the reset puts the accreditation on: the lowest, as seeded. */
 export const STARTING_BAND = 'UpTo500'
 
 // PlannedTonnageBand as the legacy application stores it (an int): the C#
