@@ -33,8 +33,9 @@ import {
  *
  * RA-447 (CM8): copy-only changes throughout this page relabel "decision" as
  * "determination" — heading, warning text, radio legend, note label/hint and
- * submit button. No `data-testid` exists for the warning text or the note
- * hint; both are selected by the GOV.UK component's own class/id convention
+ * submit button. The warning text and the note hint have no `data-testid`
+ * of their own (RA-884 added one on the warning block, `warning()`, not its
+ * text); both are selected by the GOV.UK component's own class/id convention
  * (see warningText() / noteHint() below), same approach as
  * work-item-detail.page.js's ra98ReferenceBanner().
  */
@@ -223,8 +224,8 @@ class DecisionPage extends StandardLifecyclePage {
 
   /**
    * RA-447 (CM8). The GOV.UK warning text above the outcome radios ("This
-   * determination is final..."). Selected by the component's own class,
-   * not a testid — none exists for it.
+   * determination is final..."). Selected by the component's own class: the
+   * testid is on the enclosing block (`warning()`), not on the text itself.
    */
   warningText() {
     return $('.govuk-warning-text__text')

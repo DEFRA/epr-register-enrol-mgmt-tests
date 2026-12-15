@@ -1,11 +1,15 @@
-import { browser, expect } from '@wdio/globals'
+import { expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
 import decision from '../page-objects/decision.page.js'
+import confirmContact from '../page-objects/confirm-contact.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
-import { statusPushes } from '../support/status-push-audit.js'
+import {
+  statusPushes,
+  waitForStatusPushOf
+} from '../support/status-push-audit.js'
 import {
   createOperatorBackedWorkItem,
   waitForOperatorApplicationStatus
@@ -42,21 +46,24 @@ import {
  * `queryOpen: "true"` (AC08). The operator can no longer respond.
  *
  * WHY RE-ACCREDITATION IS CREATED THROUGH THE OPERATOR BACKEND (Path B):
- * management-be tells the operator backend the query is closed BEFORE it
- * writes the close, and refuses the determination if that push fails. Only
- * an item that backend holds can take it; an item created in case management
- * alone would be refused (see the add-ORS block below, which is exactly
- * that).
+ * management-be closes the query and records the determination in ONE write,
+ * then tells the operator backend the query is closed (audited as
+ * `status-push-sent`, `-skipped` or `-failed`). Confirm applicant contact
+ * pushes an undelivered close again first, and fails until it lands, because
+ * the operator backend refuses the outcome while its query is open. Only an
+ * item that backend holds can take the close, so only such an item can be
+ * granted or refused (see the add-ORS block below for one it cannot take).
  *
- * WHY ADD-ORS STOPS SHORT OF A SUCCESSFUL DETERMINATION: the suite can seed
- * an independent add-ORS item only straight into management-be (Path A,
+ * WHY ADD-ORS STOPS SHORT OF CONFIRMING CONTACT: the suite can seed an
+ * independent add-ORS item only straight into management-be (Path A,
  * `submitAddOverseasSiteRequest`). The operator journey holds no change
- * request for it, so the close push is refused (404), and management-be
- * refuses the determination with nothing changed. An operator-journey add-ORS
+ * request for it, so the close push is refused (404): the determination
+ * stands with the failed push recorded, and confirm applicant contact fails
+ * on the undelivered close, changing nothing. An operator-journey add-ORS
  * item exists only on the shared seeded in-year change organisation, which
  * serial specs reset and reuse, so it is deliberately not used here. The
- * add-ORS block covers the CTAs and the banner, and proves the refused close
- * changes nothing.
+ * add-ORS block covers the CTAs, the banner, the determination's close and
+ * that an undelivered close blocks confirm applicant contact.
  *
  * ORDERING IS LOAD-BEARING within each block: its `it`s share one work item
  * and each step is one-way. Every block seeds its own items.
@@ -163,19 +170,15 @@ async function assertQueryNoLongerAnswerable(workItemId) {
 }
 
 /**
- * Wait for the background status push of `actionId` to be recorded (sent,
- * skipped or failed), so it cannot land after a later, synchronous push.
+ * The `status-push-failed` entries for the determination's close of the query:
+ * the operator journey refused it (as a Path A item, 404).
  */
-async function waitForStatusPushOf(workItemId, actionId) {
-  await browser.waitUntil(
-    async () =>
-      (await statusPushes(workItemId)).some(
-        (entry) => entry.details?.actionId === actionId
-      ),
-    {
-      timeout: 15000,
-      timeoutMsg: `Expected a status push entry for ${actionId} on ${workItemId}`
-    }
+async function closePushFailures(workItemId) {
+  return (await statusPushes(workItemId)).filter(
+    (entry) =>
+      entry.action === 'status-push-failed' &&
+      entry.details?.actionId === CLOSE_QUERY_ACTION_ID &&
+      entry.details?.toStateId === 'awaiting-decision'
   )
 }
 
@@ -212,6 +215,16 @@ describe('RA-884 duly make and determination whilst a query is open', () => {
       await detail.assertState('Queried')
       await detail.gotoAudit()
       expect(await detail.appliedTransitions()).toContain('queried → queried')
+      // The self-loop is duly making's, not some other action on `queried`.
+      expect(await detail.appliedActionNames()).toContain('Duly make')
+      const { auditLog } = await getWorkItem(workItemId)
+      expect(
+        auditLog.some(
+          (entry) =>
+            entry.action === 'action-applied' &&
+            entry.details?.actionId === DULY_MAKE_WHILST_QUERIED_ACTION_ID
+        )
+      ).toBe(true)
     })
 
     it('then offers Make Determination instead of Duly make', async () => {
@@ -357,35 +370,34 @@ describe('RA-884 duly make and determination whilst a query is open', () => {
       await assertDecisionPageWithoutOpenQueryBanner(noQuery.id, ADD_ORS)
     })
 
-    it('refuses a determination whose close the operator journey cannot take, changing nothing', async () => {
+    it('an undelivered close blocks confirm applicant contact', async () => {
       // Path A: the operator journey holds no change request for this item,
-      // so the close push is refused and management-be writes nothing but
-      // the failed push. management-fe PRG-redirects with an error flash.
-      await decision.gotoFor(queriedAfter.id, ADD_ORS)
-      await decision.assertOnPage()
-      await decision.selectOutcome('refused')
-      await decision.submit()
-      await decision.waitForDetailUrl(queriedAfter.id, { timeout: 40000 })
-      await detail.assertErrorFlashBanner()
-      await detail.assertStateId('queried')
+      // so it refuses (404) the close the determination pushes after its
+      // write. The determination stands; the close is recorded as undelivered.
+      // `logDecision` asserts the item lands in `rejected-pending-contact`.
+      await logDecision(queriedAfter.id, 'refused')
+      await assertQueryClosedByDetermination(queriedAfter.id)
+      expect(await closePushFailures(queriedAfter.id)).toHaveLength(1)
 
-      const pushes = await statusPushes(queriedAfter.id)
-      expect(
-        pushes.some(
-          (entry) =>
-            entry.action === 'status-push-failed' &&
-            entry.details?.actionId === CLOSE_QUERY_ACTION_ID
-        )
-      ).toBe(true)
-      // The failed push is the only trace of the attempt: no close applied,
-      // no determination recorded.
-      const { auditLog } = await getWorkItem(queriedAfter.id)
+      // Confirm applicant contact pushes the close again first, which is
+      // refused again, so it fails with nothing changed: no outcome push, no
+      // contact recorded, still pending contact.
+      await workItems.openWorkItem(queriedAfter.id)
+      await detail.clickConfirmApplicantContact()
+      await confirmContact.waitForConfirmUrl(queriedAfter.id, ADD_ORS)
+      await confirmContact.tickContacted()
+      await confirmContact.submit()
+      await expect(confirmContact.failureBanner()).toBeDisplayed()
+
+      expect(await closePushFailures(queriedAfter.id)).toHaveLength(2)
+      const { stateId, auditLog } = await getWorkItem(queriedAfter.id)
+      expect(stateId).toBe('rejected-pending-contact')
       expect(
         auditLog.filter(
           (entry) =>
-            entry.action === 'determination-made' ||
-            (entry.action === 'action-applied' &&
-              entry.details?.actionId === CLOSE_QUERY_ACTION_ID)
+            entry.action === 'applicant-contacted' ||
+            (entry.action.startsWith('status-push') &&
+              entry.details?.actionId === 'confirm-contact-rejected')
         )
       ).toEqual([])
     })

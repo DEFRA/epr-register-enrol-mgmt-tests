@@ -35,3 +35,21 @@ export async function waitForStatusPushes(workItemId, count) {
   )
   return pushes
 }
+
+/**
+ * RA-884. Polls until the work item holds a status-push entry (sent, skipped
+ * or failed) for `actionId`, so a background push cannot land after a later,
+ * synchronous one.
+ */
+export async function waitForStatusPushOf(workItemId, actionId) {
+  await browser.waitUntil(
+    async () =>
+      (await statusPushes(workItemId)).some(
+        (entry) => entry.details?.actionId === actionId
+      ),
+    {
+      timeout: 15000,
+      timeoutMsg: `Expected a status push entry for ${actionId} on ${workItemId}`
+    }
+  )
+}
