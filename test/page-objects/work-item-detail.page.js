@@ -776,6 +776,19 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
+   * The Related change applications table's column headings, in order
+   * (RA-497: the first is "Application reference" for every type).
+   */
+  async relatedRequestsColumnHeadings() {
+    const headers = await $$('[data-testid="related-requests-table"] thead th')
+    const result = []
+    for (const th of headers) {
+      result.push(squash(await th.getText()))
+    }
+    return result
+  }
+
+  /**
    * RA-770. The Related change applications table's rows, in page order, as
    *   { reference, link, site, type, charge, status }
    * where `link` is the reference's href and `site` is null for a row with no

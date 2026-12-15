@@ -272,6 +272,12 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
 
     it('lists the request itself, as plain text with no site line, on Related change applications', async () => {
       await detail.gotoRelatedRequests()
+      expect(await detail.relatedRequestsColumnHeadings()).toEqual([
+        'Application reference',
+        'Type',
+        'Charge',
+        'Status'
+      ])
       const rows = await detail.relatedRequestsRows()
       expect(rows).toHaveLength(1)
       expect(rows[0]).toMatchObject({
