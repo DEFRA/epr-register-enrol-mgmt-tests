@@ -207,6 +207,9 @@ services:
       - Notify__TriggersEnabled__ApplicationWithdrawn=${REGULATOR_TRIGGERS_ENABLED:-true}
       - Notify__TriggersEnabled__OfficerAssignment=${REGULATOR_TRIGGERS_ENABLED:-true}
       - Notify__TriggersEnabled__QueryResponse=${REGULATOR_TRIGGERS_ENABLED:-true}
+      - Notify__TriggersEnabled__InYearRegulatorSubmission=${REGULATOR_TRIGGERS_ENABLED:-true}
+      - Notify__TriggersEnabled__InYearQueryResponse=${REGULATOR_TRIGGERS_ENABLED:-true}
+      - Notify__TriggersEnabled__InYearOfficerAssignment=${REGULATOR_TRIGGERS_ENABLED:-true}
       - Notify__RegulatorMailboxes__Scotland=${SCOTLAND_REGULATOR_MAILBOX:-}
     depends_on:
       mongodb:
