@@ -123,8 +123,9 @@ class QueryPage extends Page {
   }
 
   /**
-   * RA-434. The "The reason you provide is for internal use only." hint
-   * under the Reason field. Always shown — unlike assignmentNotice() below,
+   * RA-434, RA-904. The "The reason you provide is for internal use only." hint
+   * under the Reason field, for every query type (add-ORS too). Always shown —
+   * unlike assignmentNotice() below,
    * it does not depend on assignment state.
    *
    * Its own `query-reason-hint` testid, not a `[data-testid="query-reason"]
