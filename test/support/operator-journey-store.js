@@ -115,10 +115,17 @@ export async function storedItem(organisationId, itemId) {
 /**
  * Deletes the organisation's change requests, the work items of `typeIds`
  * case management raised for them and the submissions those came in.
+ * `changeRequestFilter` narrows which change requests are deleted (RA-497:
+ * only the tonnage band upgrades).
  *
  * @returns {Promise<{ changeRequests: number, workItems: number, submissions: number }>}
  */
-export async function deleteChangeRequests(client, organisationId, typeIds) {
+export async function deleteChangeRequests(
+  client,
+  organisationId,
+  typeIds,
+  changeRequestFilter = {}
+) {
   const operator = client.db(OPERATOR_DATABASE)
   const caseManagement = client.db(CASE_MANAGEMENT_DATABASE)
   const workItemFilter = {
@@ -137,7 +144,7 @@ export async function deleteChangeRequests(client, organisationId, typeIds) {
     .deleteMany(workItemFilter)
   const changeRequests = await operator
     .collection('accreditationChangeRequests')
-    .deleteMany({ organisationId })
+    .deleteMany({ ...changeRequestFilter, organisationId })
 
   return {
     changeRequests: changeRequests.deletedCount,
@@ -162,15 +169,23 @@ const CURRENT_VALID_TO = new Date('9999-12-31T23:59:59.999Z')
  * many it deleted. Anything unexpected (a non-grant version on top of a
  * grant, no version before the grant, not exactly one current version, a
  * current version that is itself a grant) is pushed onto `mismatches`. An
- * entity with no versions (not migrated) is left alone.
+ * entity with no versions (not migrated) is left alone. RA-497: `reasons`
+ * names the grant versions instead (a tonnage band grant's
+ * TonnageBandChanged).
  */
-export async function rollBackGrants(versions, filter, label, mismatches) {
+export async function rollBackGrants(
+  versions,
+  filter,
+  label,
+  mismatches,
+  reasons = GRANTED_REASONS
+) {
   if ((await versions.countDocuments(filter)) === 0) {
     return 0
   }
   let deleted = 0
   const [firstGrant] = await versions
-    .find({ ...filter, 'lastChange.reason': { $in: GRANTED_REASONS } })
+    .find({ ...filter, 'lastChange.reason': { $in: reasons } })
     .sort({ version: 1 })
     .limit(1)
     .toArray()
@@ -179,7 +194,7 @@ export async function rollBackGrants(versions, filter, label, mismatches) {
       .find({
         ...filter,
         version: { $gt: firstGrant.version },
-        'lastChange.reason': { $nin: GRANTED_REASONS }
+        'lastChange.reason': { $nin: reasons }
       })
       .toArray()
     for (const version of onTop) {
@@ -210,7 +225,7 @@ export async function rollBackGrants(versions, filter, label, mismatches) {
   const current = await versions.find({ ...filter, isCurrent: true }).toArray()
   if (current.length !== 1) {
     mismatches.push(`${label} has ${current.length} current versions`)
-  } else if (GRANTED_REASONS.includes(current[0].lastChange?.reason)) {
+  } else if (reasons.includes(current[0].lastChange?.reason)) {
     mismatches.push(
       `${label} version ${current[0].version}, now current, is a grant`
     )

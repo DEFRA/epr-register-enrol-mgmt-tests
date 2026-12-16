@@ -776,9 +776,23 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
+   * The Related change applications table's column headings, in order
+   * (RA-497: the first is "Application reference" for every type).
+   */
+  async relatedRequestsColumnHeadings() {
+    const headers = await $$('[data-testid="related-requests-table"] thead th')
+    const result = []
+    for (const th of headers) {
+      result.push(squash(await th.getText()))
+    }
+    return result
+  }
+
+  /**
    * RA-770. The Related change applications table's rows, in page order, as
    *   { reference, link, site, type, charge, status }
-   * where `link` is the reference's href.
+   * where `link` is the reference's href and `site` is null for a row with no
+   * site line (RA-497: a tonnage band upgrade has no site).
    */
   async relatedRequestsRows() {
     const rows = await $$('[data-testid="related-requests-row"]')
@@ -791,7 +805,11 @@ class WorkItemDetailPage extends Page {
         link: await row
           .$('[data-testid="related-requests-reference"]')
           .getAttribute('href'),
-        site: await text('site'),
+        site: (await row
+          .$('[data-testid="related-requests-site"]')
+          .isExisting())
+          ? await text('site')
+          : null,
         type: await text('type'),
         charge: await text('charge'),
         status: await text('status')
@@ -1826,6 +1844,70 @@ class WorkItemDetailPage extends Page {
       current: await cell('current'),
       requested: await cell('requested'),
       tagged: await $(`[data-testid="${prefix}-changed-${key}"]`).isExisting()
+    }
+  }
+
+  /**
+   * RA-838. A tonnage band upgrade's detail page, and its Application
+   * summary: the "Requested" heading over a Detail | Previous | Requested
+   * table.
+   */
+  upgradeTonnageBandDetail() {
+    return $('[data-testid="upgrade-tonnage-band-detail"]')
+  }
+
+  upgradeTonnageBandHeading() {
+    return $('[data-testid="upgrade-tonnage-band-heading"]')
+  }
+
+  upgradeTonnageBandTable() {
+    return $('[data-testid="upgrade-tonnage-band-table"]')
+  }
+
+  /** RA-838. The table's row keys, in page order. */
+  async upgradeTonnageBandRowKeys() {
+    const rows = await $$('[data-testid^="upgrade-tonnage-band-row-"]')
+    const keys = []
+    for (const row of rows) {
+      keys.push(
+        (await row.getAttribute('data-testid')).replace(
+          /^upgrade-tonnage-band-row-/,
+          ''
+        )
+      )
+    }
+    return keys
+  }
+
+  /**
+   * RA-838. A row of the table as { label, changed, previous, requested,
+   * tagged, tagText }: its label (without the tag), its data-changed, the text
+   * of each side, whether it carries the "Changed" tag and that tag's text
+   * (null when untagged).
+   */
+  async upgradeTonnageBandRow(key) {
+    const row = $(`[data-testid="upgrade-tonnage-band-row-${key}"]`)
+    await row.waitForExist()
+    const tag = $(`[data-testid="upgrade-tonnage-band-changed-${key}"]`)
+    const tagged = await tag.isExisting()
+    const header = squash(await row.$('th').getText())
+    return {
+      label: tagged
+        ? squash(header.replace(squash(await tag.getText()), ''))
+        : header,
+      changed: await row.getAttribute('data-changed'),
+      previous: squash(
+        await $(
+          `[data-testid="upgrade-tonnage-band-previous-${key}"]`
+        ).getText()
+      ),
+      requested: squash(
+        await $(
+          `[data-testid="upgrade-tonnage-band-requested-${key}"]`
+        ).getText()
+      ),
+      tagged,
+      tagText: tagged ? squash(await tag.getText()) : null
     }
   }
 

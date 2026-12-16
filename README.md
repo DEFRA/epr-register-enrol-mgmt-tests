@@ -96,9 +96,9 @@ rendered, and on dev it goes to real Entra ID, so the spec is skipped there.
 CDP test's Mongo is never reset, so no spec relies on data it did not create,
 on list positions, or on fixed organisation names. Each spec creates uniquely
 named items in one of four ways (the seeded fixtures below aside). The one
-exceptions are Path B for add-ORS and for ORS updates, which need the
-monorepo root stack's seeded orgs 50019 and 50025, reset them themselves and
-skip everywhere else:
+exceptions are Path B for add-ORS, for ORS updates and for tonnage band
+upgrades, which need the monorepo root stack's seeded orgs 50019, 50025 and
+50020, reset them themselves and skip everywhere else:
 
 - **The "Create work item" form** (`WorkItemsPage.createWorkItem`), for specs
   that need only the fields the form captures.
@@ -190,6 +190,23 @@ skip everywhere else:
   same time as the RA-782 spec or the fe-tests @monorepo specs on 50025. It
   needs the RA-676 changes in management-be, management-fe and the operator
   journey backend.
+- **Path B for tonnage band upgrades**
+  (`test/support/operator-tonnage-upgrades.js`, RA-497). A request to move
+  an Approved accreditation to a higher tonnage band, made and submitted
+  through that backend, which raises the `upgrade-tonnage-band` work item;
+  confirming applicant contact then grants it there (the accreditation moves
+  to the requested band) or refuses it. No API creates an Approved
+  accreditation with a tonnage band, so it uses org 50020's Plastic exporter
+  accreditation, which the dev seed puts on "Up to 500 tonnes".
+  ra-499-838-tonnage-upgrade.e2e.js resets 50020 before and after: it deletes
+  the org's tonnage band upgrade requests, including any made by hand on the
+  stack, and their work items and submissions, puts the band back to the
+  seeded "Up to 500 tonnes" and, with dual-write on, rolls the domain model
+  Accreditation's band changes back, failing on anything there it did not
+  expect. It skips without `MONOREPO_MONGO_URL` or on a stack with no such
+  org. Don't run it while you test tonnage band upgrades by hand on 50020, or
+  at the same time as the fe-tests @monorepo specs that use 50020's tonnage
+  band.
 
 Six cases, for five tickets, need a document no API can create:
 
@@ -225,7 +242,7 @@ directly. `test/support/backend-api.js` holds every base URL and header:
 | `ADMIN_UI_CALLER_ENABLED`        | "true" where the suite may play the Admin UI (`epr-register-enrol-admin`); unset on CDP. When unset, the RA-751 and RA-752 Admin UI blocks are skipped and the run log says so                                                                    |
 | `ADMIN_UI_SHARED_SECRET`         | signs management-be requests as the Admin UI: management-be's `AUTH_SHARED_SECRET__ADMIN_UI`, when set                                                                                                                                            |
 | `REEX_COMPOSE_STUB_ENABLED`      | "true" where management-be reaches ReEx through `docker/stubs/external-services-stub.mjs` (set only by `wdio.github.conf.js`). When unset, the RA-752 cases that need a ReEx "no record" 404 or a ReEx outage are skipped and the run log says so |
-| `MONOREPO_MONGO_URL`             | the monorepo root stack's MongoDB, for Path B for add-ORS (`operator-change-requests.js`) and for ORS updates (`operator-ors-updates.js`)                                                                                                         |
+| `MONOREPO_MONGO_URL`             | the monorepo root stack's MongoDB, for Path B for add-ORS (`operator-change-requests.js`), ORS updates (`operator-ors-updates.js`) and tonnage band upgrades (`operator-tonnage-upgrades.js`)                                                     |
 
 `wdio.conf.js` derives the three URLs from `ENVIRONMENT` unless they are set, and
 reads the secrets from the environment. `wdio.github.conf.js` points at the

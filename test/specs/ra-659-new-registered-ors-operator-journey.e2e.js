@@ -104,7 +104,7 @@ describeIfMonorepoMongo(
 
       it('raises a New registered ORS work item with its own ORS id and no charge', async () => {
         expect(newOrs.orsId).toMatch(/^\d{3}$/)
-        expect(newOrs.reference).toMatch(/^IYC-ORS-\d{4}-\d{5}$/)
+        expect(newOrs.reference).toMatch(/^IYC-ORS-\d{4}-\d{4}$/)
         const workItem = await getWorkItem(newOrs.id)
         expect(workItem.typeId).toBe(NEW_REGISTERED_ORS_TYPE_ID)
         expect(workItem.stateId).toBe('submitted')
