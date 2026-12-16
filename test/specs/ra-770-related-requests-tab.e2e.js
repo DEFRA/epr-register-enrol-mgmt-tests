@@ -88,6 +88,12 @@ describe('RA-770 Related change applications tab', () => {
       await expect(workItemDetail.relatedRequestsHeading()).toHaveText(
         'Related change applications (3)'
       )
+      expect(await workItemDetail.relatedRequestsColumnHeadings()).toEqual([
+        'Application reference',
+        'Type',
+        'Charge',
+        'Status'
+      ])
       expect(await workItemDetail.relatedRequestsRows()).toEqual([
         expectedRow(submission, 1, { current: true }),
         expectedRow(submission, 0),

@@ -8,7 +8,7 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
  * RA-739. An operator's request to add overseas reprocessing sites (ORSs)
  * reaches Case Management as one submission holding several sites.
  * management-be splits it into one application per ORS: each has its own
- * `IYC-ORS-{year}-{nnnnn}` application reference and all share one
+ * `IYC-ORS-{year}-{nnnn}` (RA-497: a 4-digit sequence) application reference and all share one
  * `SUB-{year}-{nnnn}` submission reference. The Applications list shows each
  * as an in-year change card.
  *
@@ -45,7 +45,7 @@ describe('RA-739 in-year change applications on the Applications list', () => {
     )
     references.forEach((reference) =>
       expect(reference).toMatch(
-        new RegExp(String.raw`^IYC-ORS-${referenceYear}-\d{5}$`)
+        new RegExp(String.raw`^IYC-ORS-${referenceYear}-\d{4}$`)
       )
     )
     expect(new Set(references).size).toBe(3)
