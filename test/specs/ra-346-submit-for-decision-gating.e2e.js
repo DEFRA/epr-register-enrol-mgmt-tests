@@ -29,7 +29,8 @@ import { raiseQuery } from '../support/query-resubmission.js'
  *   1. `submit-for-decision` is no longer caller-invocable — absent from
  *      `availableActions`, and the generic apply-action route refuses it.
  *   2. The "Log decision" CTA appears once the case is started
- *      (`assessment-started`), and not before or while queried.
+ *      (`assessment-started`), not before, and (RA-884 AC13) stays while
+ *      the duly made item is queried.
  *   3. The Log decision route itself refuses from the wrong state, not just
  *      the CTA.
  *
@@ -157,9 +158,8 @@ describe('RA-346/RA-410 The decision route is gated on state, not on tasks', () 
   })
 
   describe('once the item is queried away from assessment', () => {
-    // The CTA must track the STATE, not merely "this item has been to
-    // assessment once". A guard written as a one-way latch would pass every
-    // assertion above and fail only here.
+    // RA-884 AC13: a query no longer withdraws the CTA. An item queried after
+    // being duly made can still be determined, so Make Determination stays.
     before(async () => {
       // Not `triggerAction('query-during-assessment')`: management-fe collapses
       // every `query-*` variant into ONE secondary link with the fixed testid
@@ -169,9 +169,12 @@ describe('RA-346/RA-410 The decision route is gated on state, not on tasks', () 
       await raiseQuery(workItemId)
     })
 
-    it('withdraws the Log decision CTA again', async () => {
+    it('keeps the Log decision CTA while queried, as the item was duly made', async () => {
       await workItems.openWorkItem(workItemId)
-      expect(await detail.hasLogDecisionCta()).toBe(false)
+      // State anchor: `assessment-started` also shows the CTA, so without
+      // this a query that never landed would pass vacuously.
+      await detail.assertStateId('queried')
+      expect(await detail.hasLogDecisionCta()).toBe(true)
     })
   })
 })

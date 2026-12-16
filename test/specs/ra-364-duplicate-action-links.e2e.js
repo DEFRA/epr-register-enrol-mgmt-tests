@@ -170,7 +170,8 @@ describe('RA-364 duplicated action links on the work item detail page', () => {
       // Positive anchor FIRST. The assertions in this test are absences, and an
       // absence is only meaningful once the panel has demonstrably rendered —
       // otherwise a detail page that failed to load, or a renamed testid, would
-      // satisfy every one of them.
+      // satisfy every one of them. RA-884: a queried item not yet duly made
+      // shows the Duly make CTA, which counts as a well-formed panel.
       await detail.assertActionsPanelWellFormed()
 
       expect(await detail.countActionsLabelled('Resume')).toBe(0)
@@ -195,10 +196,11 @@ describe('RA-364 duplicated action links on the work item detail page', () => {
       // The whole-panel assertion, and the one that most directly pins the
       // ticket: pre-fix this returned five ids (four resume-during-* plus the
       // withdraw). Post-RA-317 the surviving `withdraw-during-query` is gone
-      // too, so `queried` projects nothing — the panel renders the
-      // "No actions available" empty state (asserted well-formed above) and
-      // holds zero controls. Asserting the exact array rather than just the
-      // length means a regression reports WHICH controls came back.
+      // too, so `queried` projects nothing — the panel holds only the Duly
+      // make CTA (RA-884 AC10; B2 drops the "No actions" line under it,
+      // asserted well-formed above) and zero action controls. Asserting the
+      // exact array rather than just the length means a regression reports
+      // WHICH controls came back.
       expect(await detail.actionControlIds()).toEqual([])
     })
 

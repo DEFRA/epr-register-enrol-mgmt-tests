@@ -2834,6 +2834,23 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
+   * RA-884 (B2). The lifecycle CTAs inside the actions panel: Duly make, Make
+   * Determination and the add-ORS / new ORS / update-ORS Continue review. Any
+   * of these hides the generic "No actions" line, so a panel holding only a
+   * lifecycle CTA (e.g. a queried item) has neither `work-item-actions` nor
+   * `work-item-no-actions`.
+   */
+  lifecycleCtas() {
+    return this.actionsPanel().$$(
+      [
+        '[data-testid="duly-make-cta"]',
+        '[data-testid="log-decision-cta"]',
+        '[data-testid="add-overseas-site-continue-review-cta"]'
+      ].join(', ')
+    )
+  }
+
+  /**
    * RA-698. The ids of every action control on the page except the assignment
    * panel's `sla-extend`, which is not an engine action. For add-ORS items the
    * Query and Continue review links are rendered by the add-ORS
@@ -2957,8 +2974,10 @@ class WorkItemDetailPage extends Page {
    * RA-364 (AC06). The actions panel must always be in exactly ONE of three
    * well-formed shapes, never a rendered-but-empty container:
    *
-   *   1. `work-item-actions` present AND holding at least one control;
-   *   2. `work-item-no-actions` — the generic empty state;
+   *   1. at least one forward control: `work-item-actions` holding at least
+   *      one control, and/or a lifecycle CTA (`lifecycleCtas`, RA-884 B2);
+   *   2. `work-item-no-actions` — the generic empty state, which B2 hides
+   *      whenever a lifecycle CTA shows, so it never sits beside one;
    *   3. `standard-lifecycle-readonly-actions` — the RA-132 terminal-state
    *      override, which replaces the panel body entirely.
    *
@@ -2975,10 +2994,13 @@ class WorkItemDetailPage extends Page {
     const hasControls = await this.workItemActions().isExisting()
     const hasEmptyState = await this.noActionsMessage().isExisting()
     const hasReadOnlyNotice = await this.readOnlyActionsNotice().isExisting()
+    const hasLifecycleCta = (await this.lifecycleCtas()).length > 0
 
-    const shapes = [hasControls, hasEmptyState, hasReadOnlyNotice].filter(
-      Boolean
-    ).length
+    const shapes = [
+      hasControls || hasLifecycleCta,
+      hasEmptyState,
+      hasReadOnlyNotice
+    ].filter(Boolean).length
     expect(shapes).toBe(1)
 
     if (hasControls) {
