@@ -129,7 +129,11 @@ upgrades, which need the monorepo root stack's seeded orgs 50019, 50025 and
   exception is a spec that relies on that refusal: add-ORS (RA-495) items
   are pushed to that backend's change-request status route, which answers
   404 for an item it does not hold, so a Path A add-ORS item can take a
-  determination but never complete confirm applicant contact.
+  determination but never complete confirm applicant contact. A queried one
+  takes the determination too (RA-884): management-be closes the query in the
+  same write, then pushes the close to that backend, which refuses it, so
+  confirm applicant contact fails on the undelivered close before the outcome
+  is pushed; ra-884-determination-with-open-query relies on that.
   ra-495-add-ors-status-push.e2e.js uses that to cover the failed push and
   the retry. Its check that an unsigned push gets a 401 is skipped (the run
   log says so) where the run plays management-be unsigned
