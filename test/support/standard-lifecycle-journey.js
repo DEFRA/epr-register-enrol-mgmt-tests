@@ -71,7 +71,24 @@ import { utcDateParts } from './uk-time.js'
  * expectation computed from the test clock will be wrong by however far the
  * payment date is back-dated.
  */
-export async function dulyMake(
+export async function dulyMake(workItemId, options = {}) {
+  await submitDulyMaking(workItemId, options)
+  await detail.assertState('Duly made')
+}
+
+/**
+ * RA-884. Duly make an item whose query, raised before it was duly made, is
+ * still open. Same CTA and page as `dulyMake`, but duly making is a self-loop
+ * on `queried` (`duly-make-during-query`): the query stays open, so the item
+ * is still Queried afterwards, and Make Determination is then offered.
+ */
+export async function dulyMakeWhilstQueried(workItemId, options = {}) {
+  await submitDulyMaking(workItemId, options)
+  await detail.assertStateId('queried')
+}
+
+/** Drive the Duly make CTA and payment-date page; see `dulyMake`. */
+async function submitDulyMaking(
   workItemId,
   { dayOffset = 0, paymentDate = true } = {}
 ) {
@@ -93,7 +110,6 @@ export async function dulyMake(
   }
   await dulyMaking.submit()
   await dulyMaking.waitForDetailUrl(workItemId)
-  await detail.assertState('Duly made')
 }
 
 /**
