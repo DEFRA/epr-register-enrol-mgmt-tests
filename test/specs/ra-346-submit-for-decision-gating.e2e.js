@@ -29,7 +29,7 @@ import { raiseQuery } from '../support/query-resubmission.js'
  *   1. `submit-for-decision` is no longer caller-invocable — absent from
  *      `availableActions`, and the generic apply-action route refuses it.
  *   2. The "Log decision" CTA appears once the case is started
- *      (`assessment-started`), not before, and (RA-884 AC13) stays while
+ *      (`assessment-started`), not before, and (RA-884) stays while
  *      the duly made item is queried.
  *   3. The Log decision route itself refuses from the wrong state, not just
  *      the CTA.
@@ -158,7 +158,7 @@ describe('RA-346/RA-410 The decision route is gated on state, not on tasks', () 
   })
 
   describe('once the item is queried away from assessment', () => {
-    // RA-884 AC13: a query no longer withdraws the CTA. An item queried after
+    // RA-884: a query no longer withdraws the CTA. An item queried after
     // being duly made can still be determined, so Make Determination stays.
     before(async () => {
       // Not `triggerAction('query-during-assessment')`: management-fe collapses
