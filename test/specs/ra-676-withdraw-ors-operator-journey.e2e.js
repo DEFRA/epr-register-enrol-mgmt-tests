@@ -197,6 +197,20 @@ describeIfMonorepoMongo(
         }
       })
 
+      it('emails the operator the withdrawal, not the approval (RA-658)', async () => {
+        await workItems.openWorkItem(withdrawal.id)
+        await detail.gotoAudit()
+        await detail.expandAllAuditEntryDetails()
+        expect(
+          (await detail.notificationSentEntriesForTemplate('InYearWithdrawn'))
+            .length
+        ).toBe(1)
+        expect(
+          (await detail.notificationSentEntriesForTemplate('InYearApproved'))
+            .length
+        ).toBe(0)
+      })
+
       it('lets the operator add the ORS again, with no answers locked (Q9)', async () => {
         const { site } = await getOrsUpdateItem(withdrawal)
         expect(site.lockedFields).toEqual([])
@@ -284,6 +298,20 @@ describeIfMonorepoMongo(
         expect(site.site.selected).toBe(true)
         expect(site.site.validTo ?? null).toBeNull()
         expect(site.site.siteName).toBe(PORTO.siteName)
+      })
+
+      it('emails the operator the refusal (RA-658)', async () => {
+        await workItems.openWorkItem(withdrawal.id)
+        await detail.gotoAudit()
+        await detail.expandAllAuditEntryDetails()
+        expect(
+          (await detail.notificationSentEntriesForTemplate('InYearRefused'))
+            .length
+        ).toBe(1)
+        expect(
+          (await detail.notificationSentEntriesForTemplate('InYearWithdrawn'))
+            .length
+        ).toBe(0)
       })
     })
   }

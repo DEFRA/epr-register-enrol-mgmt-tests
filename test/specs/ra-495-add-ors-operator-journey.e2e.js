@@ -65,6 +65,27 @@ async function assertPushesSent(workItemId) {
   ).toBe(0)
 }
 
+/**
+ * RA-658. Confirming applicant contact sent the operator the decision email
+ * for the outcome (recorded as `notification-sent` to the operator), and not
+ * the other decision email.
+ */
+async function assertDecisionEmail(workItemId, sent, notSent) {
+  await workItems.openWorkItem(workItemId)
+  await detail.gotoAudit()
+  await detail.expandAllAuditEntryDetails()
+  await detail.assertNotificationDetailRowForTemplate(
+    'notification-sent',
+    sent,
+    'Recipient type',
+    'Operator'
+  )
+  expect((await detail.notificationSentEntriesForTemplate(sent)).length).toBe(1)
+  expect(
+    (await detail.notificationSentEntriesForTemplate(notSent)).length
+  ).toBe(0)
+}
+
 async function assertAssignRefused(workItemId, label) {
   await browser.url(`/work-items/${workItemId}/assign`)
   await detail.assertAssignRefused()
@@ -167,6 +188,10 @@ describeIfMonorepoMongo(
         await assertPushesSent(refusal.id)
       })
 
+      it('emails the operator the refusal, not the approval (RA-658)', async () => {
+        await assertDecisionEmail(refusal.id, 'InYearRefused', 'InYearApproved')
+      })
+
       it('refuses an assign on the closed case', async () => {
         await assertAssignRefused(refusal.id, 'Refused')
       })
@@ -256,6 +281,10 @@ describeIfMonorepoMongo(
 
       it('records the contact and both pushes in Application history', async () => {
         await assertPushesSent(grant.id)
+      })
+
+      it('emails the operator the approval, not the refusal (RA-658)', async () => {
+        await assertDecisionEmail(grant.id, 'InYearApproved', 'InYearRefused')
       })
 
       it('refuses an assign on the closed case', async () => {
