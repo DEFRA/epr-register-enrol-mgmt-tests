@@ -67,8 +67,8 @@ async function assertPushesSent(workItemId) {
 
 /**
  * RA-658. Confirming applicant contact sent the operator the decision email
- * (`sent`, `skipped` or `failed` is recorded either way), and only the one
- * for the outcome.
+ * for the outcome (recorded as `notification-sent` to the operator), and not
+ * the other decision email.
  */
 async function assertDecisionEmail(workItemId, sent, notSent) {
   await workItems.openWorkItem(workItemId)

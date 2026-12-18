@@ -85,7 +85,7 @@ describe('RA-658 in-year change notifications', () => {
       )
     })
 
-    it('records the email subject and content', async () => {
+    it('records the Notify template the email was built from', async () => {
       await detail.assertNotificationDetailRowForTemplate(
         'notification-sent',
         OPERATOR_SUBMISSION,
