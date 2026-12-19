@@ -118,8 +118,8 @@ describe('RA-739 / RA-495 add-ORS Application summary', () => {
     expect(await textOf('app-detail-document-valid-from', entry)).toBe(
       'Valid from: 01 Jan 2026'
     )
-    expect(await textOf('app-detail-document-expiry-date', entry)).toBe(
-      'Expiry date: 31 Dec 2027'
+    expect(await textOf('app-detail-document-valid-to', entry)).toBe(
+      'Valid to: 31 Dec 2027'
     )
   })
 

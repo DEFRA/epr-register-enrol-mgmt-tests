@@ -770,6 +770,11 @@ class WorkItemDetailPage extends Page {
     return result
   }
 
+  /** RA-932. The message shown in place of the tab's Accreditation rows. */
+  relatedAccreditationUnavailable() {
+    return $('[data-testid="related-accreditation-unavailable"]')
+  }
+
   /** RA-770. The table's heading ("Related change applications (n)"). */
   relatedRequestsHeading() {
     return $('[data-testid="related-requests-heading"]')
