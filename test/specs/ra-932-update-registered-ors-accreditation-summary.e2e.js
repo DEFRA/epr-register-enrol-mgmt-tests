@@ -4,7 +4,8 @@ import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
 import {
   ACCREDITATION_SUMMARY_INTRO,
-  ACCREDITATION_SUMMARY_REGISTRATION_ONLY
+  ACCREDITATION_SUMMARY_REGISTRATION_ONLY,
+  STUB_ACCREDITATION_ROWS
 } from '../support/accreditation-summary-copy.js'
 import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
 
@@ -26,15 +27,6 @@ import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
  * Needs `TestOrganisations__Enabled` on in management-be, as the compose
  * stack has it.
  */
-
-// The stub's fixed accreditation, as the Related change applications tab
-// shows it (see ra-770-related-requests-tab).
-const STUB_ACCREDITATION_ROWS = [
-  ['Accreditation number', 'A26ER9999999999PL'],
-  ['Accreditation status', 'Granted'],
-  ['Accreditation start date', '1 January 2026'],
-  ['Accreditation year', '2026']
-]
 
 describe('RA-932 the accreditation summary of an ORS update', () => {
   before(async () => {
@@ -109,7 +101,8 @@ describe('RA-932 the accreditation summary of an ORS update', () => {
       const request = await submitOrsUpdateRequest({
         organisationNamePrefix: 'RA932 Approved ORS Ltd',
         addCount: 0,
-        updateCount: 1
+        updateCount: 1,
+        selected: true
       })
       ;[update] = request.updates
     })
