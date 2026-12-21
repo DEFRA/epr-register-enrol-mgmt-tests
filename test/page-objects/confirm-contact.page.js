@@ -41,10 +41,7 @@ class ConfirmContactPage extends StandardLifecyclePage {
     return (await this.pageHeading.getText()).trim()
   }
 
-  /**
-   * "Application number: <ref>", the caption under the heading; "Request ID:
-   * <ref>" for a type on the RA-795 design (RA-812).
-   */
+  /** "Application reference: <ref>", the caption under the heading (RA-932). */
   async captionText() {
     return (await $('[data-testid="app-heading-caption"]').getText()).trim()
   }
@@ -66,11 +63,11 @@ class ConfirmContactPage extends StandardLifecyclePage {
     return (await banner.getText()).replace(/\s+/g, ' ').trim()
   }
 
-  /** RA-812: "Request ID: <ref>" under that banner's text. */
-  async flashBannerRequestIdText() {
+  /** RA-932: "Application reference: <ref>" under that banner's text. */
+  async flashBannerApplicationReferenceText() {
     return (
       await $(
-        '[data-testid="confirm-contact-flash-banner-request-id"]'
+        '[data-testid="confirm-contact-flash-banner-application-reference"]'
       ).getText()
     )
       .replace(/\s+/g, ' ')

@@ -562,7 +562,10 @@ class WorkItemDetailPage extends Page {
     ).trim()
   }
 
-  /** The banner body, whitespace-collapsed: the sentence plus "Accreditation ID: …". */
+  /**
+   * The banner body, whitespace-collapsed: the sentence plus any
+   * "Accreditation ID: …" and "Application reference: …" lines.
+   */
   async pendingContactBannerText() {
     return squash(
       await this.pendingContactBanner()
@@ -573,7 +576,7 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-812. The banner's sentence alone, whitespace-collapsed: without the
-   * "Accreditation ID" or "Request ID" lines under it.
+   * "Accreditation ID" or "Application reference" lines under it.
    */
   async pendingContactBannerSentence() {
     return squash(
@@ -591,19 +594,23 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-812 (the RA-795 design). "Request ID: {reference}" on the
-   * pending-contact banner of an in-year change (add-ORS, ORS withdrawal).
+   * RA-932. "Application reference: {reference}" on the pending-contact
+   * banner of every standard-lifecycle type.
    */
-  async pendingContactRequestIdText() {
+  async pendingContactApplicationReferenceText() {
     return squash(
-      await $('[data-testid="standard-lifecycle-request-id"]').getText()
+      await $(
+        '[data-testid="standard-lifecycle-application-reference"]'
+      ).getText()
     )
   }
 
-  /** RA-812. "Request ID: {reference}" under the Updated flash banner's text. */
-  async flashBannerRequestIdText() {
+  /** RA-932. "Application reference: {reference}" under the Updated flash banner's text. */
+  async flashBannerApplicationReferenceText() {
     return squash(
-      await $('[data-testid="work-item-flash-banner-request-id"]').getText()
+      await $(
+        '[data-testid="work-item-flash-banner-application-reference"]'
+      ).getText()
     )
   }
 
