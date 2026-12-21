@@ -1,4 +1,4 @@
-import { expect } from '@wdio/globals'
+import { browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
@@ -206,6 +206,14 @@ describe('RA-316 duly making', () => {
       await dulyMaking.submit()
 
       await dulyMaking.waitForDetailUrl(workItemId)
+      await detail.assertState('Duly made')
+    })
+
+    // RA-932 AC12. The Duly make page is still in the browser history.
+    it('browser Back to the Duly make page returns to the summary with no error banner (RA-932 AC12)', async () => {
+      await browser.back()
+      await dulyMaking.waitForDetailUrl(workItemId)
+      await detail.assertNoFlashBanner()
       await detail.assertState('Duly made')
     })
 

@@ -121,6 +121,9 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.gotoFor(refusal.id, TYPE_ID)
       await changeValidFrom.waitForDetailUrl(refusal.id)
       await detail.assertStateId('rejected-pending-contact')
+      expect(await detail.flashBannerText()).toContain(
+        'The valid from date of this application cannot be changed.'
+      )
     })
   })
 
@@ -341,10 +344,13 @@ describeIfMonorepoMongo(
       ).toBe(false)
     })
 
-    it('refuses the Change page once granted', async () => {
+    // RA-932 AC12: as browser Back after confirming contact reaches it, with
+    // no error banner (the summary shows it granted).
+    it('refuses the Change page once granted, with no error banner', async () => {
       await changeValidFrom.gotoFor(request.id, TYPE_ID)
       await changeValidFrom.waitForDetailUrl(request.id)
       await detail.assertStateId('approved')
+      await detail.assertNoFlashBanner()
       expect((await getWorkItem(request.id)).payload.effectiveDate).toBe(
         isoDate(corrected)
       )
