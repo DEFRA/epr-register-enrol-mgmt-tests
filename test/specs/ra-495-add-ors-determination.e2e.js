@@ -214,15 +214,19 @@ describe('RA-495 add-ORS determination', () => {
       })
     })
 
-    it('tags the application "Approved" with the approval banner and no accreditation ID', async () => {
+    it('tags the application "Approved" with the approval banner, its Application reference and no accreditation ID', async () => {
       await workItems.openWorkItem(approval.id)
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.stateTagText()).toBe('Approved')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
       )
+      const { applicationReference } = (await getWorkItem(approval.id)).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        PENDING_BANNER_SENTENCE('approved')
+        `${PENDING_BANNER_SENTENCE('approved')} Application reference: ${applicationReference}`
+      )
+      expect(await detail.pendingContactApplicationReferenceText()).toBe(
+        `Application reference: ${applicationReference}`
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
     })
@@ -262,15 +266,16 @@ describe('RA-495 add-ORS determination', () => {
       await logDecision(refusal.id, 'refused')
     })
 
-    it('tags the application "Refused" with the refusal banner', async () => {
+    it('tags the application "Refused" with the refusal banner and its Application reference', async () => {
       await workItems.openWorkItem(refusal.id)
       await detail.assertStateId('rejected-pending-contact')
       expect(await detail.stateTagText()).toBe('Refused')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application refused'
       )
+      const { applicationReference } = (await getWorkItem(refusal.id)).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        PENDING_BANNER_SENTENCE('refused')
+        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference}`
       )
     })
 

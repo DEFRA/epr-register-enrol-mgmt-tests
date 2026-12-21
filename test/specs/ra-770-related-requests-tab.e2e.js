@@ -2,6 +2,7 @@ import { $, browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItemDetail from '../page-objects/work-item-detail.page.js'
 import workItems from '../page-objects/work-items.page.js'
+import { STUB_ACCREDITATION_ROWS } from '../support/accreditation-summary-copy.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 
 /**
@@ -76,12 +77,9 @@ describe('RA-770 Related change applications tab', () => {
     it('AC1: shows the accreditation above the table', async () => {
       // management-be's stub accreditation for an `e2e-` test organisation,
       // as ra-769-accreditation-summary-tab asserts it.
-      expect(await workItemDetail.relatedAccreditationRows()).toEqual([
-        ['Accreditation number', 'A26ER9999999999PL'],
-        ['Accreditation status', 'Granted'],
-        ['Accreditation start date', '1 January 2026'],
-        ['Accreditation year', '2026']
-      ])
+      expect(await workItemDetail.relatedAccreditationRows()).toEqual(
+        STUB_ACCREDITATION_ROWS
+      )
     })
 
     it('AC1: lists this request first and not linked, then the rest in reference order, each linked', async () => {

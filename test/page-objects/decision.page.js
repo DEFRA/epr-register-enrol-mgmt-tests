@@ -453,31 +453,6 @@ class DecisionPage extends StandardLifecyclePage {
     )
   }
 
-  /**
-   * RA-812 AC04. After a decision: the detail page, or (an ORS withdrawal's
-   * approval) the type's Confirm applicant contact page. Resolves to which,
-   * `'detail'` or `'confirm-contact'`.
-   */
-  async waitForDetailOrConfirmContactUrl(workItemId, { timeout = 10000 } = {}) {
-    let landed = null
-    await browser.waitUntil(
-      async () => {
-        const { pathname } = new URL(await browser.getUrl())
-        if (pathname === `/work-items/${workItemId}`) {
-          landed = 'detail'
-        } else if (pathname.endsWith(`/${workItemId}/confirm-contact`)) {
-          landed = 'confirm-contact'
-        }
-        return landed !== null
-      },
-      {
-        timeout,
-        timeoutMsg: `Expected to land on /work-items/${workItemId} or its Confirm applicant contact page after logging a decision`
-      }
-    )
-    return landed
-  }
-
   async waitForDecisionUrl(workItemId, typeId = RE_ACCREDITATION) {
     await browser.waitUntil(
       async () => {

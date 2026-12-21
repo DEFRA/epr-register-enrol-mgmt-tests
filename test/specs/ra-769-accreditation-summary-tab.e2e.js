@@ -399,8 +399,9 @@ describe('RA-769 Accreditation summary tab with nothing to show', () => {
   let submission
 
   before(async () => {
-    // A registration-only case: for a real (not `e2e-`) organisation and
-    // with no accreditation application id, there is no accreditation.
+    // A case with no accreditation found: for a real (not `e2e-`)
+    // organisation and with no accreditation application id, there is no
+    // accreditation.
     const request = buildAddOverseasSiteRequest({
       organisationNamePrefix: 'RA769 Registration Only Ltd',
       siteCount: 1

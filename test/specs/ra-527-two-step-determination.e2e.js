@@ -123,14 +123,15 @@ describe('RA-527: two-step determination', () => {
       await detail.assertStateTagClass('govuk-tag--green')
     })
 
-    it('shows the "Application approved" banner with the minted accreditation ID', async () => {
+    it('shows the "Application approved" banner with the minted accreditation ID, then the Application reference', async () => {
       expect(await detail.hasPendingContactBanner()).toBe(true)
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
       )
       expect(stepOneAccreditationId).toMatch(ACCREDITATION_ID_SHAPE)
+      const { applicationReference } = (await getWorkItem(approval.id)).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('approved')} Accreditation ID: ${stepOneAccreditationId}`
+        `${PENDING_BANNER_SENTENCE('approved')} Accreditation ID: ${stepOneAccreditationId} Application reference: ${applicationReference}`
       )
     })
 
@@ -181,13 +182,14 @@ describe('RA-527: two-step determination', () => {
       await detail.assertStateTagClass('govuk-tag--red')
     })
 
-    it('shows the "Application refused" banner, with no accreditation ID', async () => {
+    it('shows the "Application refused" banner with the Application reference and no accreditation ID', async () => {
       expect(await detail.hasPendingContactBanner()).toBe(true)
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application refused'
       )
+      const { applicationReference } = (await getWorkItem(refusal.id)).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        PENDING_BANNER_SENTENCE('refused')
+        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference}`
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
     })
@@ -317,7 +319,7 @@ describe('RA-527: two-step determination', () => {
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Applicant contacted')
       expect(banner).toContain(
-        'The applicant has been contacted and accreditation is granted.'
+        'The applicant has been contacted and their accreditation is granted.'
       )
       expect(await detail.hasPendingContactBanner()).toBe(false)
     })
@@ -381,7 +383,7 @@ describe('RA-527: two-step determination', () => {
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Applicant contacted')
       expect(banner).toContain(
-        'The applicant has been contacted and accreditation is refused.'
+        'The applicant has been contacted and their accreditation is refused.'
       )
       expect(await detail.hasPendingContactBanner()).toBe(false)
       expect(await detail.decisionMetadataRowKeys()).toEqual([])

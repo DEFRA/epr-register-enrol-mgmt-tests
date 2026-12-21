@@ -121,6 +121,9 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.gotoFor(refusal.id, TYPE_ID)
       await changeValidFrom.waitForDetailUrl(refusal.id)
       await detail.assertStateId('rejected-pending-contact')
+      expect(await detail.flashBannerText()).toContain(
+        'The valid from date of this application cannot be changed.'
+      )
     })
   })
 
@@ -217,12 +220,16 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.waitForDetailUrl(change.id)
     })
 
-    it('returns to the summary with the Updated banner', async () => {
+    it('returns to the summary with the Updated banner and the Application reference', async () => {
       await detail.assertFlashBanner()
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Updated')
       expect(banner).toContain(
         `Valid from date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
+      )
+      const { applicationReference } = (await getWorkItem(change.id)).payload
+      expect(await detail.flashBannerApplicationReferenceText()).toBe(
+        `Application reference: ${applicationReference}`
       )
     })
 
@@ -320,17 +327,30 @@ describeIfMonorepoMongo(
       expect(await summaryValidFrom()).toBe(summaryDate(corrected))
     })
 
-    it('confirming applicant contact grants it and removes the link', async () => {
+    // RA-932 section 4: once granted, the Application approval section leads the
+    // tab and carries the date; the row under Application details goes.
+    it('confirming applicant contact grants it, removes the link and moves the date to the Application approval section', async () => {
       await confirmApplicantContact(request.id)
       await detail.assertState('Granted')
       expect(await changeValidFrom.hasLink()).toBe(false)
-      expect(await summaryValidFrom()).toBe(summaryDate(corrected))
+      expect(await detail.hasApprovalSummary()).toBe(true)
+      expect(await detail.approvalSummaryLeadsTab()).toBe(true)
+      const summary = await detail.approvalSummary()
+      expect(summary.heading).toBe('Application approval')
+      expect(summary.status).toBe('Granted')
+      expect(summary.date).toBe(summaryDate(corrected))
+      expect(
+        await $('[data-testid="app-detail-value-valid-from"]').isExisting()
+      ).toBe(false)
     })
 
-    it('refuses the Change page once granted', async () => {
+    // RA-932 section 4: as browser Back after confirming contact reaches it, with
+    // no error banner (the summary shows it granted).
+    it('refuses the Change page once granted, with no error banner', async () => {
       await changeValidFrom.gotoFor(request.id, TYPE_ID)
       await changeValidFrom.waitForDetailUrl(request.id)
       await detail.assertStateId('approved')
+      await detail.assertNoFlashBanner()
       expect((await getWorkItem(request.id)).payload.effectiveDate).toBe(
         isoDate(corrected)
       )

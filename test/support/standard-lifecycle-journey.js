@@ -1,4 +1,4 @@
-import { browser, expect } from '@wdio/globals'
+import { expect } from '@wdio/globals'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
 import dulyMaking from '../page-objects/duly-making.page.js'
@@ -178,7 +178,6 @@ export async function logDecision(
   expect(await detail.hasLogDecisionCta()).toBe(true)
   await detail.clickLogDecision()
   await decision.assertOnPage()
-  const expectedLanding = landingAfterDecision(await currentTypeId(), outcome)
   await decision.selectOutcome(outcome)
   // RA-495 AC6: an approval needs its effective date ({ day, month, year }).
   // RA-854: re-accreditation's starts filled in, so that default is kept unless
@@ -198,32 +197,10 @@ export async function logDecision(
     await decision.setNote(note)
   }
   await decision.submit()
-  // RA-812 AC04: an ORS withdrawal's approval goes straight on to Confirm
-  // applicant contact; every other decision returns to the detail page.
-  // Asserted, so neither can drift unnoticed. Callers expect to be left on
-  // the detail page, so go back to it.
-  const landed = await decision.waitForDetailOrConfirmContactUrl(workItemId)
-  expect(landed).toBe(expectedLanding)
-  if (landed === 'confirm-contact') {
-    await workItems.openWorkItem(workItemId)
-  }
+  // RA-932 section 4: every decision, an ORS withdrawal's approval included,
+  // returns to the detail page.
+  await decision.waitForDetailUrl(workItemId)
   await detail.assertStateId(outcomeStateId)
-}
-
-/** The type id in the Make determination page's URL: `/work-items/{typeId}/{id}/decision`. */
-async function currentTypeId() {
-  const { pathname } = new URL(await browser.getUrl())
-  return decodeURIComponent(pathname.split('/')[2])
-}
-
-/**
- * RA-812 AC04 (decision 3): only an ORS withdrawal's approval goes on to
- * Confirm applicant contact.
- */
-function landingAfterDecision(typeId, outcome) {
-  return typeId === 'withdraw-overseas-site' && outcome === 'approved'
-    ? 'confirm-contact'
-    : 'detail'
 }
 
 /**

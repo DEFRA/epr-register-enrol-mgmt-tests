@@ -54,7 +54,7 @@ const pounds = (pence) =>
   `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`
 
 const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The request was ${outcome}. You now need to contact the applicant about the decision.`
+  `The application was ${outcome}. You now need to contact the applicant about the decision.`
 
 /**
  * RA-499 and RA-838. A tonnage band upgrade (`upgrade-tonnage-band`) in Case
@@ -71,11 +71,12 @@ const PENDING_BANNER_SENTENCE = (outcome) =>
  *             request, payment date "Not received"; no submitted date)
  *   tabs      the four ORS tabs; Related change applications (1) lists the
  *             request itself; the Accreditation summary answers
- *   summary   "Requested": Tonnage band, Previous and Requested, no "Changed"
+ *   summary   "Application details" (RA-932): Tonnage band, Previous and Requested, no "Changed"
  *             tag (RA-497)
  *   duly make the payment date is asked for (the request is charged)
- *   decide    no valid from date; "Request approved" / "Request refused"
- *             banners; no Query at any point
+ *   decide    no valid from date; "Application approved" / "Application
+ *             refused" banners with the Application reference (RA-932); no
+ *             Query at any point
  *
  * Confirming applicant contact pushes the decision to the operator journey
  * first, which holds no request for an item posted straight to
@@ -253,7 +254,9 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
     })
 
     it('shows the requested band against the previous one, with no "Changed" tag', async () => {
-      await expect(detail.upgradeTonnageBandHeading()).toHaveText('Requested')
+      await expect(detail.applicationDetailsHeading()).toHaveText(
+        'Application details'
+      )
       expect(await detail.upgradeTonnageBandRowKeys()).toEqual(['tonnage-band'])
       expect(await detail.upgradeTonnageBandRow('tonnage-band')).toEqual({
         label: 'Tonnage band',
@@ -351,18 +354,20 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       expect(await decision.hasNoteField()).toBe(true)
     })
 
-    it('approves it, awaiting applicant contact, with the "Request approved" banner', async () => {
+    it('approves it, awaiting applicant contact, with the "Application approved" banner', async () => {
       await logDecision(approval.workItem.id, 'approved', {
         note: 'RA-838 the upgrade is in order'
       })
       await workItems.openWorkItem(approval.workItem.id)
       expect(await detail.stateTagText()).toBe('Approved')
-      expect(await detail.pendingContactBannerTitle()).toBe('Request approved')
+      expect(await detail.pendingContactBannerTitle()).toBe(
+        'Application approved'
+      )
       expect(await detail.pendingContactBannerSentence()).toBe(
         PENDING_BANNER_SENTENCE('approved')
       )
-      expect(await detail.pendingContactRequestIdText()).toBe(
-        `Request ID: ${approval.workItem.applicationReference}`
+      expect(await detail.pendingContactApplicationReferenceText()).toBe(
+        `Application reference: ${approval.workItem.applicationReference}`
       )
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
       expect(await detail.hasAction('query')).toBe(false)
@@ -405,13 +410,18 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       expect(row.requested).toBe(TONNAGE_BAND_LABELS.UpTo10000)
     })
 
-    it('refuses it, awaiting applicant contact, with the "Request refused" banner', async () => {
+    it('refuses it, awaiting applicant contact, with the "Application refused" banner', async () => {
       await logDecision(refusal.workItem.id, 'refused')
       await workItems.openWorkItem(refusal.workItem.id)
       expect(await detail.stateTagText()).toBe('Refused')
-      expect(await detail.pendingContactBannerTitle()).toBe('Request refused')
+      expect(await detail.pendingContactBannerTitle()).toBe(
+        'Application refused'
+      )
       expect(await detail.pendingContactBannerSentence()).toBe(
         PENDING_BANNER_SENTENCE('refused')
+      )
+      expect(await detail.pendingContactApplicationReferenceText()).toBe(
+        `Application reference: ${refusal.workItem.applicationReference}`
       )
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
     })
@@ -515,17 +525,30 @@ describeIfMonorepoMongo(
         )
       })
 
-      it('confirming applicant contact grants it, with the "Request granted" banner', async () => {
+      it('confirming applicant contact grants it, with the "Applicant contacted" banner', async () => {
         await confirmApplicantContact(grant.id)
         await detail.assertState('Granted')
         await detail.assertFlashBanner()
         const banner = await detail.flashBannerText()
-        expect(banner).toContain('Request granted')
+        expect(banner).toContain('Applicant contacted')
+        expect(banner).not.toContain('Request granted')
         expect(banner).toContain(
           'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
         )
         expect(await detail.hasPendingContactBanner()).toBe(false)
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
+      })
+
+      // RA-932 section 4: granted, the Application approval section leads the
+      // tab, with no date row (an upgrade takes no date).
+      it('shows the Application approval section, with no date row', async () => {
+        expect(await detail.hasApprovalSummary()).toBe(true)
+        expect(await detail.approvalSummaryLeadsTab()).toBe(true)
+        const summary = await detail.approvalSummary()
+        expect(summary.heading).toBe('Application approval')
+        expect(summary.status).toBe('Granted')
+        expect(summary.approvedBy).not.toBe('')
+        expect(summary.date).toBeNull()
       })
 
       it('moves the accreditation to the requested band from the approval date to the end of the year', async () => {
@@ -558,12 +581,14 @@ describeIfMonorepoMongo(
         })
       })
 
-      it('confirming applicant contact on a refusal makes it Refused, with the "Request refused" banner', async () => {
+      it('confirming applicant contact on a refusal makes it Refused, with the "Applicant contacted" banner and no Application approval section', async () => {
         await dulyMake(refused.id)
         await logDecision(refused.id, 'refused')
         await confirmApplicantContact(refused.id)
         expect(await detail.stateTagText()).toBe('Refused')
         await detail.assertFlashBanner()
+        expect(await detail.hasApprovalSummary()).toBe(false)
+        expect(await detail.flashBannerText()).toContain('Applicant contacted')
         expect(await detail.flashBannerText()).toContain(
           'The applicant has been contacted and the tonnage band stays as it was.'
         )

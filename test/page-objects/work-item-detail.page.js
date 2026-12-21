@@ -562,7 +562,10 @@ class WorkItemDetailPage extends Page {
     ).trim()
   }
 
-  /** The banner body, whitespace-collapsed: the sentence plus "Accreditation ID: …". */
+  /**
+   * The banner body, whitespace-collapsed: the sentence plus any
+   * "Accreditation ID: …" and "Application reference: …" lines.
+   */
   async pendingContactBannerText() {
     return squash(
       await this.pendingContactBanner()
@@ -573,7 +576,7 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-812. The banner's sentence alone, whitespace-collapsed: without the
-   * "Accreditation ID" or "Request ID" lines under it.
+   * "Accreditation ID" or "Application reference" lines under it.
    */
   async pendingContactBannerSentence() {
     return squash(
@@ -591,39 +594,62 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-812 (the RA-795 design). "Request ID: {reference}" on the
-   * pending-contact banner of an in-year change (add-ORS, ORS withdrawal).
+   * RA-932. "Application reference: {reference}" on the pending-contact
+   * banner of every standard-lifecycle type.
    */
-  async pendingContactRequestIdText() {
+  async pendingContactApplicationReferenceText() {
     return squash(
-      await $('[data-testid="standard-lifecycle-request-id"]').getText()
+      await $(
+        '[data-testid="standard-lifecycle-application-reference"]'
+      ).getText()
     )
   }
 
-  /** RA-812. "Request ID: {reference}" under the Updated flash banner's text. */
-  async flashBannerRequestIdText() {
+  /** RA-932. "Application reference: {reference}" under the Updated flash banner's text. */
+  async flashBannerApplicationReferenceText() {
     return squash(
-      await $('[data-testid="work-item-flash-banner-request-id"]').getText()
+      await $(
+        '[data-testid="work-item-flash-banner-application-reference"]'
+      ).getText()
     )
   }
 
   /**
-   * RA-812 AC04, AC06. The Application Approval section of a granted in-year
-   * change: absent until it is granted.
+   * RA-812 AC04, AC06; RA-932 section 4. The Application approval section of a
+   * granted in-year change: absent until it is granted.
    */
   async hasApprovalSummary() {
     return $('[data-testid="approval-summary"]').isExisting()
   }
 
-  /** RA-812. The section's rows: `{ status, approvedBy, date }`. */
+  /**
+   * RA-812 / RA-932 section 4. The section's heading and rows:
+   * `{ heading, status, approvedBy, date }`, `date` null for a type that
+   * takes no date (no date row).
+   */
   async approvalSummary() {
     const text = async (testId) =>
       squash(await $(`[data-testid="${testId}"]`).getText())
+    const hasDate = await $('[data-testid="approval-date"]').isExisting()
     return {
+      heading: await text('approval-summary-heading'),
       status: await text('approval-status'),
       approvedBy: await text('approval-approved-by'),
-      date: await text('approval-date')
+      date: hasDate ? await text('approval-date') : null
     }
+  }
+
+  /**
+   * RA-932 section 4. Whether the Application approval section leads the
+   * Application summary: its heading is the first thing in its column.
+   */
+  async approvalSummaryLeadsTab() {
+    return browser.execute(() => {
+      const heading = document.querySelector(
+        '[data-testid="approval-summary-heading"]'
+      )
+      return Boolean(heading) && heading.previousElementSibling === null
+    })
   }
 
   /**
@@ -768,6 +794,11 @@ class WorkItemDetailPage extends Page {
       ])
     }
     return result
+  }
+
+  /** RA-932. The message shown in place of the tab's Accreditation rows. */
+  relatedAccreditationUnavailable() {
+    return $('[data-testid="related-accreditation-unavailable"]')
   }
 
   /** RA-770. The table's heading ("Related change applications (n)"). */
@@ -1849,15 +1880,16 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-838. A tonnage band upgrade's detail page, and its Application
-   * summary: the "Requested" heading over a Detail | Previous | Requested
-   * table.
+   * summary: the "Application details" heading (RA-932) over a
+   * Detail | Previous | Requested table.
    */
   upgradeTonnageBandDetail() {
     return $('[data-testid="upgrade-tonnage-band-detail"]')
   }
 
-  upgradeTonnageBandHeading() {
-    return $('[data-testid="upgrade-tonnage-band-heading"]')
+  /** RA-932. The Application summary's "Application details" heading. */
+  applicationDetailsHeading() {
+    return $('[data-testid="application-details-heading"]')
   }
 
   upgradeTonnageBandTable() {

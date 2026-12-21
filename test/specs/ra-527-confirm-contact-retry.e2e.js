@@ -94,7 +94,7 @@ describeIfCaseManagementPush(
         finalStateLabel: 'Granted',
         operatorStatus: 'Approved',
         bannerSentence:
-          'The applicant has been contacted and accreditation is granted.'
+          'The applicant has been contacted and their accreditation is granted.'
       },
       {
         name: 'refusal',
@@ -106,7 +106,7 @@ describeIfCaseManagementPush(
         finalStateLabel: 'Refused',
         operatorStatus: 'Rejected',
         bannerSentence:
-          'The applicant has been contacted and accreditation is refused.'
+          'The applicant has been contacted and their accreditation is refused.'
       }
     ]
 
