@@ -177,7 +177,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
         `Application reference: ${approval.applicationReference}`
       )
       expect(await confirmContact.captionText()).toBe(
-        `Application reference: ${approval.applicationReference}`
+        `Application reference ${approval.applicationReference}`
       )
     })
 
@@ -364,7 +364,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
  * support/operator-ors-withdrawals.js): approved with one valid to date,
  * changed, then contact confirmed. The operator's item is valid to the
  * changed date, with no valid from date, and the granted case shows its
- * Application Approval section, which then carries the date.
+ * Application approval section, which then carries the date.
  */
 describeIfMonorepoMongo(
   'RA-812: a changed valid to date reaches the operator',
@@ -426,12 +426,14 @@ describeIfMonorepoMongo(
       expect((await detail.validToRow()).value).toBe(summaryDate(corrected))
     })
 
-    it('confirming applicant contact grants it, with the Application Approval section', async () => {
+    it('confirming applicant contact grants it, with the Application approval section', async () => {
       await confirmApplicantContact(withdrawal.id)
       await detail.assertState('Granted')
       expect(await changeValidFrom.hasLink()).toBe(false)
       expect(await detail.hasApprovalSummary()).toBe(true)
       const summary = await detail.approvalSummary()
+      expect(summary.heading).toBe('Application approval')
+      expect(await detail.approvalSummaryLeadsTab()).toBe(true)
       expect(summary.status).toBe('Granted')
       expect(summary.approvedBy).toBe(caseworker)
       expect(summary.date).toBe(summaryDate(corrected))

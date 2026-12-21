@@ -324,11 +324,21 @@ describeIfMonorepoMongo(
       expect(await summaryValidFrom()).toBe(summaryDate(corrected))
     })
 
-    it('confirming applicant contact grants it and removes the link', async () => {
+    // RA-932 AC11: once granted, the Application approval section leads the
+    // tab and carries the date; the row under Application details goes.
+    it('confirming applicant contact grants it, removes the link and moves the date to the Application approval section', async () => {
       await confirmApplicantContact(request.id)
       await detail.assertState('Granted')
       expect(await changeValidFrom.hasLink()).toBe(false)
-      expect(await summaryValidFrom()).toBe(summaryDate(corrected))
+      expect(await detail.hasApprovalSummary()).toBe(true)
+      expect(await detail.approvalSummaryLeadsTab()).toBe(true)
+      const summary = await detail.approvalSummary()
+      expect(summary.heading).toBe('Application approval')
+      expect(summary.status).toBe('Granted')
+      expect(summary.date).toBe(summaryDate(corrected))
+      expect(
+        await $('[data-testid="app-detail-value-valid-from"]').isExisting()
+      ).toBe(false)
     })
 
     it('refuses the Change page once granted', async () => {

@@ -615,22 +615,41 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-812 AC04, AC06. The Application Approval section of a granted in-year
-   * change: absent until it is granted.
+   * RA-812 AC04, AC06; RA-932 AC11. The Application approval section of a
+   * granted in-year change: absent until it is granted.
    */
   async hasApprovalSummary() {
     return $('[data-testid="approval-summary"]').isExisting()
   }
 
-  /** RA-812. The section's rows: `{ status, approvedBy, date }`. */
+  /**
+   * RA-812 / RA-932 AC11. The section's heading and rows:
+   * `{ heading, status, approvedBy, date }`, `date` null for a type that
+   * takes no date (no date row).
+   */
   async approvalSummary() {
     const text = async (testId) =>
       squash(await $(`[data-testid="${testId}"]`).getText())
+    const hasDate = await $('[data-testid="approval-date"]').isExisting()
     return {
+      heading: await text('approval-summary-heading'),
       status: await text('approval-status'),
       approvedBy: await text('approval-approved-by'),
-      date: await text('approval-date')
+      date: hasDate ? await text('approval-date') : null
     }
+  }
+
+  /**
+   * RA-932 AC11. Whether the Application approval section leads the
+   * Application summary: its heading is the first thing in its column.
+   */
+  async approvalSummaryLeadsTab() {
+    return browser.execute(() => {
+      const heading = document.querySelector(
+        '[data-testid="approval-summary-heading"]'
+      )
+      return Boolean(heading) && heading.previousElementSibling === null
+    })
   }
 
   /**

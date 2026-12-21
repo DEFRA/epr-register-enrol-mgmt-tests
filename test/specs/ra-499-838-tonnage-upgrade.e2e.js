@@ -525,17 +525,30 @@ describeIfMonorepoMongo(
         )
       })
 
-      it('confirming applicant contact grants it, with the "Request granted" banner', async () => {
+      it('confirming applicant contact grants it, with the "Applicant contacted" banner', async () => {
         await confirmApplicantContact(grant.id)
         await detail.assertState('Granted')
         await detail.assertFlashBanner()
         const banner = await detail.flashBannerText()
-        expect(banner).toContain('Request granted')
+        expect(banner).toContain('Applicant contacted')
+        expect(banner).not.toContain('Request granted')
         expect(banner).toContain(
           'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
         )
         expect(await detail.hasPendingContactBanner()).toBe(false)
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
+      })
+
+      // RA-932 AC11: granted, the Application approval section leads the
+      // tab, with no date row (an upgrade takes no date).
+      it('shows the Application approval section, with no date row', async () => {
+        expect(await detail.hasApprovalSummary()).toBe(true)
+        expect(await detail.approvalSummaryLeadsTab()).toBe(true)
+        const summary = await detail.approvalSummary()
+        expect(summary.heading).toBe('Application approval')
+        expect(summary.status).toBe('Granted')
+        expect(summary.approvedBy).not.toBe('')
+        expect(summary.date).toBeNull()
       })
 
       it('moves the accreditation to the requested band from the approval date to the end of the year', async () => {
@@ -568,12 +581,14 @@ describeIfMonorepoMongo(
         })
       })
 
-      it('confirming applicant contact on a refusal makes it Refused, with the "Request refused" banner', async () => {
+      it('confirming applicant contact on a refusal makes it Refused, with the "Applicant contacted" banner and no Application approval section', async () => {
         await dulyMake(refused.id)
         await logDecision(refused.id, 'refused')
         await confirmApplicantContact(refused.id)
         expect(await detail.stateTagText()).toBe('Refused')
         await detail.assertFlashBanner()
+        expect(await detail.hasApprovalSummary()).toBe(false)
+        expect(await detail.flashBannerText()).toContain('Applicant contacted')
         expect(await detail.flashBannerText()).toContain(
           'The applicant has been contacted and the tonnage band stays as it was.'
         )

@@ -319,7 +319,7 @@ describe('RA-527: two-step determination', () => {
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Applicant contacted')
       expect(banner).toContain(
-        'The applicant has been contacted and accreditation is granted.'
+        'The applicant has been contacted and their accreditation is granted.'
       )
       expect(await detail.hasPendingContactBanner()).toBe(false)
     })
@@ -383,7 +383,7 @@ describe('RA-527: two-step determination', () => {
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Applicant contacted')
       expect(banner).toContain(
-        'The applicant has been contacted and accreditation is refused.'
+        'The applicant has been contacted and their accreditation is refused.'
       )
       expect(await detail.hasPendingContactBanner()).toBe(false)
       expect(await detail.decisionMetadataRowKeys()).toEqual([])
