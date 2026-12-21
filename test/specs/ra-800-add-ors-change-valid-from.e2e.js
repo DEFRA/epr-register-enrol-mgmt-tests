@@ -327,7 +327,7 @@ describeIfMonorepoMongo(
       expect(await summaryValidFrom()).toBe(summaryDate(corrected))
     })
 
-    // RA-932 AC11: once granted, the Application approval section leads the
+    // RA-932 section 4: once granted, the Application approval section leads the
     // tab and carries the date; the row under Application details goes.
     it('confirming applicant contact grants it, removes the link and moves the date to the Application approval section', async () => {
       await confirmApplicantContact(request.id)
@@ -344,7 +344,7 @@ describeIfMonorepoMongo(
       ).toBe(false)
     })
 
-    // RA-932 AC12: as browser Back after confirming contact reaches it, with
+    // RA-932 section 4: as browser Back after confirming contact reaches it, with
     // no error banner (the summary shows it granted).
     it('refuses the Change page once granted, with no error banner', async () => {
       await changeValidFrom.gotoFor(request.id, TYPE_ID)

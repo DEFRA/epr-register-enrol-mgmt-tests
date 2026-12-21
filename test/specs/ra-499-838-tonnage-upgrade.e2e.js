@@ -539,7 +539,7 @@ describeIfMonorepoMongo(
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
       })
 
-      // RA-932 AC11: granted, the Application approval section leads the
+      // RA-932 section 4: granted, the Application approval section leads the
       // tab, with no date row (an upgrade takes no date).
       it('shows the Application approval section, with no date row', async () => {
         expect(await detail.hasApprovalSummary()).toBe(true)

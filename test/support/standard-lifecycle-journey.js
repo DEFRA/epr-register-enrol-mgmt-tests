@@ -197,7 +197,7 @@ export async function logDecision(
     await decision.setNote(note)
   }
   await decision.submit()
-  // RA-932 AC12: every decision, an ORS withdrawal's approval included,
+  // RA-932 section 4: every decision, an ORS withdrawal's approval included,
   // returns to the detail page.
   await decision.waitForDetailUrl(workItemId)
   await detail.assertStateId(outcomeStateId)

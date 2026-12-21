@@ -615,7 +615,7 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-812 AC04, AC06; RA-932 AC11. The Application approval section of a
+   * RA-812 AC04, AC06; RA-932 section 4. The Application approval section of a
    * granted in-year change: absent until it is granted.
    */
   async hasApprovalSummary() {
@@ -623,7 +623,7 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-812 / RA-932 AC11. The section's heading and rows:
+   * RA-812 / RA-932 section 4. The section's heading and rows:
    * `{ heading, status, approvedBy, date }`, `date` null for a type that
    * takes no date (no date row).
    */
@@ -640,7 +640,7 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-932 AC11. Whether the Application approval section leads the
+   * RA-932 section 4. Whether the Application approval section leads the
    * Application summary: its heading is the first thing in its column.
    */
   async approvalSummaryLeadsTab() {

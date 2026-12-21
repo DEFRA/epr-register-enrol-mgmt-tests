@@ -63,7 +63,7 @@ async function assigneeName() {
  * RA-812. The caseworker sets the date an ORS withdrawal takes effect, its
  * "Valid to date", when approving it (AC01-AC03), returns to the application
  * page and goes on to Confirm applicant contact from its button (AC04; RA-932
- * AC12, no longer straight there), and can change the date until contact is
+ * section 4, no longer straight there), and can change the date until contact is
  * confirmed (AC08, AC11). The approval names the application reference
  * (RA-932) and
  * shows the valid to date on the Application summary (AC06). A refusal has
@@ -157,7 +157,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect((await getWorkItem(approval.id)).stateId).toBe(stateBefore)
     })
 
-    it('accepts a date before the submission date and returns to the application page (AC03; RA-932 AC12)', async () => {
+    it('accepts a date before the submission date and returns to the application page (AC03; RA-932 section 4)', async () => {
       await decision.selectOutcome('approved')
       await decision.setEffectiveDate(dateBoxes(original))
       await decision.submit()
@@ -167,7 +167,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect(isoDate(original) <= ukIsoDateOf(submittedAt)).toBe(true)
     })
 
-    it('the application page shows the application approved, with its Application reference and Confirm applicant contact (RA-932 AC12)', async () => {
+    it('the application page shows the application approved, with its Application reference and Confirm applicant contact (RA-932 section 4)', async () => {
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
@@ -332,9 +332,9 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       )
     })
 
-    // RA-932 AC12. The Make determination page is still in the browser
+    // RA-932 section 4. The Make determination page is still in the browser
     // history (`logDecision` went there from the application page).
-    it('browser Back to Make determination returns to the application page with no error banner (RA-932 AC12)', async () => {
+    it('browser Back to Make determination returns to the application page with no error banner (RA-932 section 4)', async () => {
       await browser.back()
       await decision.waitForDetailUrl(refusal.id)
       await detail.assertNoFlashBanner()

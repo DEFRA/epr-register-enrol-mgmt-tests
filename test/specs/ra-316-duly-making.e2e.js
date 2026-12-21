@@ -209,8 +209,8 @@ describe('RA-316 duly making', () => {
       await detail.assertState('Duly made')
     })
 
-    // RA-932 AC12. The Duly make page is still in the browser history.
-    it('browser Back to the Duly make page returns to the summary with no error banner (RA-932 AC12)', async () => {
+    // RA-932 section 4. The Duly make page is still in the browser history.
+    it('browser Back to the Duly make page returns to the summary with no error banner (RA-932 section 4)', async () => {
       await browser.back()
       await dulyMaking.waitForDetailUrl(workItemId)
       await detail.assertNoFlashBanner()
