@@ -149,6 +149,9 @@ describeIfMonorepoMongo(
             `Payment date: ${NO_PAYMENT}`
           ])
         )
+        await expect(detail.applicationDetailsHeading()).toHaveText(
+          'Application details'
+        )
         const { details } = newOrs
         const requested = {
           'ors-id': newOrs.orsId,

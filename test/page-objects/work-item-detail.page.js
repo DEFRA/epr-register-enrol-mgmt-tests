@@ -1854,15 +1854,16 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-838. A tonnage band upgrade's detail page, and its Application
-   * summary: the "Requested" heading over a Detail | Previous | Requested
-   * table.
+   * summary: the "Application details" heading (RA-932) over a
+   * Detail | Previous | Requested table.
    */
   upgradeTonnageBandDetail() {
     return $('[data-testid="upgrade-tonnage-band-detail"]')
   }
 
-  upgradeTonnageBandHeading() {
-    return $('[data-testid="upgrade-tonnage-band-heading"]')
+  /** RA-932. The Application summary's "Application details" heading. */
+  applicationDetailsHeading() {
+    return $('[data-testid="application-details-heading"]')
   }
 
   upgradeTonnageBandTable() {

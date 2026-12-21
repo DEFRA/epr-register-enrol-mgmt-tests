@@ -71,7 +71,7 @@ const PENDING_BANNER_SENTENCE = (outcome) =>
  *             request, payment date "Not received"; no submitted date)
  *   tabs      the four ORS tabs; Related change applications (1) lists the
  *             request itself; the Accreditation summary answers
- *   summary   "Requested": Tonnage band, Previous and Requested, no "Changed"
+ *   summary   "Application details" (RA-932): Tonnage band, Previous and Requested, no "Changed"
  *             tag (RA-497)
  *   duly make the payment date is asked for (the request is charged)
  *   decide    no valid from date; "Request approved" / "Request refused"
@@ -253,7 +253,9 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
     })
 
     it('shows the requested band against the previous one, with no "Changed" tag', async () => {
-      await expect(detail.upgradeTonnageBandHeading()).toHaveText('Requested')
+      await expect(detail.applicationDetailsHeading()).toHaveText(
+        'Application details'
+      )
       expect(await detail.upgradeTonnageBandRowKeys()).toEqual(['tonnage-band'])
       expect(await detail.upgradeTonnageBandRow('tonnage-band')).toEqual({
         label: 'Tonnage band',
