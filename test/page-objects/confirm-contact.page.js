@@ -46,34 +46,6 @@ class ConfirmContactPage extends StandardLifecyclePage {
     return (await $('[data-testid="app-heading-caption"]').getText()).trim()
   }
 
-  flashBanner() {
-    return $('[data-testid="confirm-contact-flash-banner"]')
-  }
-
-  /**
-   * RA-812: the one-time banner an approval brings when it comes straight
-   * here (`confirmContactAfterApproval`): its text, whitespace squashed, or
-   * null when there is none.
-   */
-  async flashBannerText() {
-    const banner = this.flashBanner()
-    if (!(await banner.isExisting())) {
-      return null
-    }
-    return (await banner.getText()).replace(/\s+/g, ' ').trim()
-  }
-
-  /** RA-932: "Application reference: <ref>" under that banner's text. */
-  async flashBannerApplicationReferenceText() {
-    return (
-      await $(
-        '[data-testid="confirm-contact-flash-banner-application-reference"]'
-      ).getText()
-    )
-      .replace(/\s+/g, ' ')
-      .trim()
-  }
-
   checkbox() {
     return $('[data-testid="confirm-contact-checkbox"]')
   }
