@@ -2051,9 +2051,7 @@ class WorkItemDetailPage extends Page {
 
   /** RA-935. The label of one changed value in the operator's response. */
   async operatorResponseLabel(key) {
-    return $(
-      `[data-testid="operator-response-change-${key}"] .govuk-summary-list__key`
-    ).getText()
+    return $(`[data-testid="operator-response-label-${key}"]`).getText()
   }
 
   async operatorResponseBesFileNames() {

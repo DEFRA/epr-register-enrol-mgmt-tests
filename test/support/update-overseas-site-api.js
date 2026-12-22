@@ -181,15 +181,15 @@ function buildUpdateSite({
 }
 
 /**
- * RA-935. `overrides.site` laid over the ORS as it stands (a key set to
+ * RA-935. `overrides.held` laid over the ORS as it stands (a key set to
  * `undefined` is left out, as an ORS imported from Re/Ex holds no Basel
  * codes) and `overrides.proposed` over its requested details (the Basel
  * codes, recycling operations or conditions of export the update adds, which
  * the operator backend sends only there, never in `previous`).
  */
-function withOverrides(update, { site = {}, proposed = {} }) {
-  const overridden = { ...update, ...site }
-  for (const [key, value] of Object.entries(site)) {
+function withOverrides(update, { held = {}, proposed = {} }) {
+  const overridden = { ...update, ...held }
+  for (const [key, value] of Object.entries(held)) {
     if (value === undefined) {
       delete overridden[key]
     }
@@ -218,7 +218,7 @@ function withOverrides(update, { site = {}, proposed = {} }) {
  *
  * RA-755. `references` is as for `buildAddOverseasSiteRequest`.
  *
- * RA-935. `overrides[i]` (`{ site, proposed }`) changes the i-th update
+ * RA-935. `overrides[i]` (`{ held, proposed }`) changes the i-th update
  * site: see `withOverrides`.
  */
 export function buildOrsUpdateRequest({

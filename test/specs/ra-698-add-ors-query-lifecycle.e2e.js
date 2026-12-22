@@ -8,7 +8,7 @@ import { getWorkItem } from '../support/decision-api.js'
 import {
   continueAddOrsReviewViaApi,
   raiseAddOrsQuery,
-  resumeAddOrsFromQuery
+  resumeOrsFromQuery
 } from '../support/query-resubmission.js'
 
 /**
@@ -149,7 +149,7 @@ describe('RA-698 add-ORS query, response and duly make', () => {
   describe('AC10/AC12 — the operator responds', () => {
     it('refuses a response that changes a locked field, leaving the item Queried', async () => {
       await expect(
-        resumeAddOrsFromQuery(workItemId, { site: { country: 'Spain' } })
+        resumeOrsFromQuery(workItemId, { site: { country: 'Spain' } })
       ).rejects.toThrow(
         /returned 400.*site contains a field that cannot be changed in a query response/
       )
@@ -158,7 +158,7 @@ describe('RA-698 add-ORS query, response and duly make', () => {
     })
 
     it('moves the item to Updated when the operator resubmits', async () => {
-      await resumeAddOrsFromQuery(workItemId, FIRST_RESPONSE)
+      await resumeOrsFromQuery(workItemId, FIRST_RESPONSE)
       await workItems.openWorkItem(workItemId)
       await detail.assertState('Updated')
       await detail.assertStateId('updated')
@@ -189,7 +189,7 @@ describe('RA-698 add-ORS query, response and duly make', () => {
     })
 
     it('treats an identical repeated response (a retry) as a no-op', async () => {
-      await resumeAddOrsFromQuery(workItemId, FIRST_RESPONSE)
+      await resumeOrsFromQuery(workItemId, FIRST_RESPONSE)
       await workItems.openWorkItem(workItemId)
       await detail.assertStateId('updated')
       expect((await detail.operatorResponseChange('siteName')).newValue).toBe(
@@ -204,7 +204,7 @@ describe('RA-698 add-ORS query, response and duly make', () => {
     it('applies and audits a differing repeated response without changing state', async () => {
       // A field the first response did not touch, so the later rounds' site
       // assertions (siteName, contactName) are unaffected.
-      await resumeAddOrsFromQuery(workItemId, {
+      await resumeOrsFromQuery(workItemId, {
         site: { contactPhone: REPLAY_CONTACT_PHONE }
       })
       const { payload } = await getWorkItem(workItemId)
@@ -260,7 +260,7 @@ describe('RA-698 add-ORS query, response and duly make', () => {
     })
 
     it('moves the item to Updated on a rejected-loads change, an interim site edit and a second BES file', async () => {
-      await resumeAddOrsFromQuery(workItemId, {
+      await resumeOrsFromQuery(workItemId, {
         site: { rejectedLoadsArrangements: ROUND_TWO_REJECTED_LOADS },
         interimSites: [
           { siteNumber: '001', changes: { siteName: ROUND_TWO_INTERIM_NAME } }

@@ -168,10 +168,11 @@ export async function raiseAddOrsQuery(
 }
 
 /**
- * RA-698. Simulate the operator answering an add-ORS query: the call the
- * operator backend makes to `POST /work-items/add-overseas-site/{id}/
- * resume-from-query` (the add-ORS route is typed, unlike the type-less query
- * and continue-review routes). Moves the item from `queried` to `updated`.
+ * RA-698. Simulate the operator answering an add-ORS query (or, RA-935, an
+ * ORS update's: see `typeId` below): the call the operator backend makes to
+ * `POST /work-items/add-overseas-site/{id}/resume-from-query` (the add-ORS
+ * route is typed, unlike the type-less query and continue-review routes).
+ * Moves the item from `queried` to `updated`.
  *
  * `site` holds the changed ORS values and each `interimSites[]` entry the
  * changed values of one interim site (matched on `siteNumber`), by the
@@ -187,7 +188,7 @@ export async function raiseAddOrsQuery(
  * (comma-joined), `operationCodes` (comma-joined) and `conditionsOfExport`
  * ("true"/"false") the approved ORS holds none of.
  */
-export async function resumeAddOrsFromQuery(
+export async function resumeOrsFromQuery(
   workItemId,
   {
     site = { siteName: 'Renamed in response to query' },

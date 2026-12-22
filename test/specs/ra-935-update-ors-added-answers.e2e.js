@@ -3,7 +3,7 @@ import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail from '../page-objects/work-item-detail.page.js'
 import query from '../page-objects/query.page.js'
-import { resumeAddOrsFromQuery } from '../support/query-resubmission.js'
+import { resumeOrsFromQuery } from '../support/query-resubmission.js'
 import { dulyMake } from '../support/standard-lifecycle-journey.js'
 import {
   UPDATE_ORS_TYPE_ID,
@@ -15,6 +15,10 @@ const NO_VALUE = '-'
 // As an approved ORS imported from Re/Ex without them holds: no Basel codes
 // and an empty list of recycling operations.
 const HELD_NONE = { code1: undefined, operationCodes: [] }
+
+// The conditions of export every update site holds (`conditionsOfExport:
+// true` in support/update-overseas-site-api.js), as the summary shows it.
+const HELD_CONDITIONS_OF_EXPORT = 'Yes'
 
 /**
  * RA-935. An approved ORS imported from Re/Ex may hold no Basel codes or
@@ -46,14 +50,14 @@ describe('RA-935 Basel codes and recycling operations an approved ORS update add
       updateCount: 2,
       overrides: [
         {
-          site: HELD_NONE,
+          held: HELD_NONE,
           proposed: {
             code1: 'B1010',
             code2: 'B1020',
             operationCodes: ['R3', 'R4']
           }
         },
-        { site: HELD_NONE }
+        { held: HELD_NONE }
       ]
     })
     ;[added, queried] = request.updates
@@ -88,10 +92,12 @@ describe('RA-935 Basel codes and recycling operations an approved ORS update add
     })
 
     it('leaves the conditions of export the ORS holds unmarked', async () => {
-      const row = await detail.updateOrsRow('conditions-of-export')
-      expect(row.changed).toBe('false')
-      expect(row.tagged).toBe(false)
-      expect(row.requested).toBe(row.current)
+      expect(await detail.updateOrsRow('conditions-of-export')).toEqual({
+        changed: 'false',
+        current: HELD_CONDITIONS_OF_EXPORT,
+        requested: HELD_CONDITIONS_OF_EXPORT,
+        tagged: false
+      })
     })
   })
 
@@ -118,7 +124,7 @@ describe('RA-935 Basel codes and recycling operations an approved ORS update add
 
     it('shows the Basel codes the operator adds in the operator response', async () => {
       const id = queried.workItem.id
-      await resumeAddOrsFromQuery(id, {
+      await resumeOrsFromQuery(id, {
         typeId: UPDATE_ORS_TYPE_ID,
         site: { baselCodes: 'B1010,B1020' }
       })
