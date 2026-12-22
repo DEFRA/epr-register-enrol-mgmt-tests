@@ -210,6 +210,8 @@ services:
       - Notify__TriggersEnabled__InYearRegulatorSubmission=${REGULATOR_TRIGGERS_ENABLED:-true}
       - Notify__TriggersEnabled__InYearQueryResponse=${REGULATOR_TRIGGERS_ENABLED:-true}
       - Notify__TriggersEnabled__InYearOfficerAssignment=${REGULATOR_TRIGGERS_ENABLED:-true}
+      - Notify__TriggersEnabled__TonnageRegulatorSubmission=${REGULATOR_TRIGGERS_ENABLED:-true}
+      - Notify__TriggersEnabled__TonnageOfficerAssignment=${REGULATOR_TRIGGERS_ENABLED:-true}
       - Notify__RegulatorMailboxes__Scotland=${SCOTLAND_REGULATOR_MAILBOX:-}
     depends_on:
       mongodb:
