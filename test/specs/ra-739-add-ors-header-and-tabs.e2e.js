@@ -3,15 +3,16 @@ import login from '../page-objects/login.page.js'
 import workItemDetail from '../page-objects/work-item-detail.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
+import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 
 /**
  * RA-739 / RA-495. An add-ORS application in Case Management has its own
  * header: the site name and ORS id as the title (the application reference is
- * in the breadcrumb only, the submission reference captioned under it,
- * RA-936), no organisation, and the meta items in the order
- * re-accreditation shares. The charge is the site's own. It has four
- * tabs (Application summary, Accreditation summary, Related change applications,
- * Application history); their content is `ra-769-accreditation-summary-tab`
+ * in the breadcrumb, the submission reference captioned under it, RA-936),
+ * no organisation, and the meta items in the order re-accreditation shares.
+ * The charge is the site's own. It has four tabs (Application summary,
+ * Accreditation summary, Related change applications, Application history);
+ * their content is `ra-769-accreditation-summary-tab`
  * and `ra-770-related-requests-tab`.
  * Every tab keeps the same header.
  *
@@ -62,6 +63,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
       organisationNamePrefix: 'RA495 Add ORS Header Ltd',
       siteCount: 2
     })
+    expect(submission.submissionReference).toMatch(SUBMISSION_REFERENCE)
     await login.login()
     await workItems.openWorkItem(submission.workItems[0].id)
   })

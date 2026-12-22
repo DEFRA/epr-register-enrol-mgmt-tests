@@ -107,6 +107,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       fromBand: 'UpTo5000',
       toBand: 'UpTo10000'
     })
+    expect(refusal.submissionReference).toMatch(SUBMISSION_REFERENCE)
     await login.login()
   })
 

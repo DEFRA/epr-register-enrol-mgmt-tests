@@ -577,7 +577,8 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-812. The banner's sentence alone, whitespace-collapsed: without the
-   * "Accreditation ID" or "Application reference" lines under it.
+   * "Accreditation ID", "Application reference" or "Submission reference"
+   * lines under it.
    */
   async pendingContactBannerSentence() {
     return squash(
@@ -638,16 +639,12 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-936. The flash banner's body, whitespace-collapsed: its text, then any
-   * "Application reference: …" and "Submission reference: …" lines, in page
-   * order.
+   * RA-936. `flashBannerText()`, whitespace-collapsed: its title and text,
+   * then any "Application reference: …" and "Submission reference: …" lines,
+   * in page order.
    */
   async flashBannerContentText() {
-    return squash(
-      await $(FLASH_BANNER_SELECTOR)
-        .$('.govuk-notification-banner__content')
-        .getText()
-    )
+    return squash(await this.flashBannerText())
   }
 
   /**
