@@ -5,7 +5,7 @@ import detail from '../page-objects/work-item-detail.page.js'
 import decision, { todayInUk } from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
-import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { dulyMake, logDecision } from '../support/standard-lifecycle-journey.js'
 
@@ -80,7 +80,7 @@ describe('RA-495 add-ORS determination', () => {
     ;[approval, refusal, earliest, latest] = submission.workItems
     accreditationYear = submission.payload.accreditationYear
     submissionReference = submission.submissionReference
-    expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
+    assertSubmissionReference(submissionReference, 'The add-ORS request')
     await login.login()
     await dulyMake(approval.id)
     await dulyMake(refusal.id)
@@ -315,7 +315,7 @@ describe('RA-495 add-ORS determination', () => {
       expect(payload.effectiveDate).toBe(ukIsoDateOf(submittedAt))
     })
 
-    it('refuses an unticked confirmation and changes nothing', async () => {
+    it('captions Confirm applicant contact with the Application and Submission references (RA-936)', async () => {
       await workItems.openWorkItem(refusal.id)
       await detail.clickConfirmApplicantContact()
       await confirmContact.waitForConfirmUrl(refusal.id, TYPE_ID)
@@ -328,6 +328,13 @@ describe('RA-495 add-ORS determination', () => {
       expect(await confirmContact.submissionCaptionText()).toBe(
         `Submission reference ${submissionReference}`
       )
+    })
+
+    it('refuses an unticked confirmation and changes nothing', async () => {
+      await workItems.openWorkItem(refusal.id)
+      await detail.clickConfirmApplicantContact()
+      await confirmContact.waitForConfirmUrl(refusal.id, TYPE_ID)
+      await confirmContact.assertOnPage()
       await confirmContact.submit()
       await confirmContact.assertErrorSummary(
         'Confirm you have contacted the applicant about the decision'

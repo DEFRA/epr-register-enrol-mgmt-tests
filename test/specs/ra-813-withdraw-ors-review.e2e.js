@@ -18,7 +18,7 @@ import {
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
-import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 
 const NO_VALUE = '-'
 
@@ -73,7 +73,10 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       withdrawalCount: 2
     })
     ;[approval, refusal] = request.withdrawals
-    expect(request.submissionReference).toMatch(SUBMISSION_REFERENCE)
+    assertSubmissionReference(
+      request.submissionReference,
+      'The ORS withdrawal request'
+    )
     effectiveYear = String(request.payload.accreditationYear)
     await login.login()
   })

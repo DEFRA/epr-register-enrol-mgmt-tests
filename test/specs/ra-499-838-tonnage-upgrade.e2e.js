@@ -33,6 +33,7 @@ import {
 } from '../support/standard-lifecycle-journey.js'
 import { statusPushes } from '../support/status-push-audit.js'
 import { formatUkDateGds } from '../support/uk-time.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 
 const NO_VALUE = '-'
 const PAYMENT_NOT_RECEIVED = 'Not received'
@@ -107,7 +108,10 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       fromBand: 'UpTo5000',
       toBand: 'UpTo10000'
     })
-    expect(refusal.submissionReference).toMatch(SUBMISSION_REFERENCE)
+    assertSubmissionReference(
+      refusal.submissionReference,
+      'The tonnage band refusal request'
+    )
     await login.login()
   })
 
@@ -376,6 +380,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       expect(await detail.pendingContactSubmissionReferenceText()).toBe(
         `Submission reference: ${approval.submissionReference}`
       )
+      // Checks line order: Application reference, then Submission reference.
       expect(await detail.pendingContactBannerText()).toContain(
         `Application reference: ${approval.workItem.applicationReference} Submission reference: ${approval.submissionReference}`
       )
@@ -436,6 +441,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       expect(await detail.pendingContactSubmissionReferenceText()).toBe(
         `Submission reference: ${refusal.submissionReference}`
       )
+      // Checks line order: Application reference, then Submission reference.
       expect(await detail.pendingContactBannerText()).toContain(
         `Application reference: ${refusal.workItem.applicationReference} Submission reference: ${refusal.submissionReference}`
       )

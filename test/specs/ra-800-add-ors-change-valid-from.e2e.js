@@ -249,6 +249,7 @@ describe('RA-800 add-ORS change valid from date', () => {
       expect(await detail.flashBannerSubmissionReferenceText()).toBe(
         `Submission reference: ${submissionReference}`
       )
+      // Checks line order: Application reference, then Submission reference.
       expect(await detail.flashBannerContentText()).toContain(
         `Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )

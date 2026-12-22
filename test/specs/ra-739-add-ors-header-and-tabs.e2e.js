@@ -3,7 +3,7 @@ import login from '../page-objects/login.page.js'
 import workItemDetail from '../page-objects/work-item-detail.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
-import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 
 /**
  * RA-739 / RA-495. An add-ORS application in Case Management has its own
@@ -63,7 +63,10 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
       organisationNamePrefix: 'RA495 Add ORS Header Ltd',
       siteCount: 2
     })
-    expect(submission.submissionReference).toMatch(SUBMISSION_REFERENCE)
+    assertSubmissionReference(
+      submission.submissionReference,
+      'The add-ORS request'
+    )
     await login.login()
     await workItems.openWorkItem(submission.workItems[0].id)
   })

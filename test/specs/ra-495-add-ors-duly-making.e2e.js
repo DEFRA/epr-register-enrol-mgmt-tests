@@ -5,7 +5,7 @@ import detail from '../page-objects/work-item-detail.page.js'
 import dulyMaking from '../page-objects/duly-making.page.js'
 import slaExtend from '../page-objects/sla-extend.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
-import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
 import { formatUkHeaderDate, utcDateParts } from '../support/uk-time.js'
 
@@ -45,7 +45,10 @@ describe('RA-495 add-ORS duly making', () => {
       siteCount: 2
     })
     ;[first, second] = submission.workItems
-    expect(submission.submissionReference).toMatch(SUBMISSION_REFERENCE)
+    assertSubmissionReference(
+      submission.submissionReference,
+      'The add-ORS request'
+    )
     await login.login()
   })
 
