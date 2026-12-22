@@ -181,18 +181,24 @@ export async function raiseAddOrsQuery(
  * The response must change something.
  *
  * Throws on anything other than 200, as `resumeFromQuery` does.
+ *
+ * RA-935. `typeId` `update-overseas-site` makes the call for an ORS update
+ * instead (the same body), whose `site` may also add `baselCodes`
+ * (comma-joined), `operationCodes` (comma-joined) and `conditionsOfExport`
+ * ("true"/"false") the approved ORS holds none of.
  */
 export async function resumeAddOrsFromQuery(
   workItemId,
   {
     site = { siteName: 'Renamed in response to query' },
     interimSites = [],
-    besEvidenceFiles = []
+    besEvidenceFiles = [],
+    typeId = 'add-overseas-site'
   } = {}
 ) {
   const result = await managementBeRequest(
     'POST',
-    `/work-items/add-overseas-site/${workItemId}/resume-from-query`,
+    `/work-items/${typeId}/${workItemId}/resume-from-query`,
     {
       body: {
         responderContactDetails: {
@@ -209,7 +215,7 @@ export async function resumeAddOrsFromQuery(
   )
   if (result.status !== 200) {
     throw new Error(
-      `add-ORS resume-from-query for ${workItemId} returned ${result.status}: ` +
+      `${typeId} resume-from-query for ${workItemId} returned ${result.status}: ` +
         JSON.stringify(result.body)
     )
   }
