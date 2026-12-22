@@ -18,6 +18,7 @@ import {
   farFutureDeadline,
   farFutureDeadlineDate
 } from '../support/sla-extend-date.js'
+import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 
 /**
  * RA-295 (AC01) — the case header on an individual work item page, plus the
@@ -205,6 +206,17 @@ describe('RA-295 case header on the work item detail page', () => {
         await detail.caseHeaderFieldText('accreditationRef')
       ).trim()
       expect(headerRef).not.toBe('')
+    })
+
+    it('captions the submission reference under the breadcrumb (RA-936)', async () => {
+      const { submissionReference } = item.payload
+      expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
+      await expect(detail.caseHeaderCaption()).toHaveText(
+        `Submission reference ${submissionReference}`
+      )
+      await expect(detail.caseHeaderField('accreditationRef')).toHaveText(
+        item.applicationReference
+      )
     })
 
     it('navigates back to the applications list from the header link', async () => {

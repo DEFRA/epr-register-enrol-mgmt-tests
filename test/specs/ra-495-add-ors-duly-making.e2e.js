@@ -5,6 +5,7 @@ import detail from '../page-objects/work-item-detail.page.js'
 import dulyMaking from '../page-objects/duly-making.page.js'
 import slaExtend from '../page-objects/sla-extend.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
 import { formatUkHeaderDate, utcDateParts } from '../support/uk-time.js'
 
@@ -44,6 +45,10 @@ describe('RA-495 add-ORS duly making', () => {
       siteCount: 2
     })
     ;[first, second] = submission.workItems
+    assertSubmissionReference(
+      submission.submissionReference,
+      'The add-ORS request'
+    )
     await login.login()
   })
 
@@ -64,6 +69,14 @@ describe('RA-495 add-ORS duly making', () => {
       await detail.clickDulyMake()
       await dulyMaking.waitForDulyMakingUrl(first.id, TYPE_ID)
       await dulyMaking.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await dulyMaking.captionText()).toBe(
+        `Application reference ${first.applicationReference}`
+      )
+      expect(await dulyMaking.submissionCaptionText()).toBe(
+        `Submission reference ${submission.submissionReference}`
+      )
     })
 
     it("shows the site's own charge and the operator's payment reference", async () => {

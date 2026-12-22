@@ -3,14 +3,16 @@ import login from '../page-objects/login.page.js'
 import workItemDetail from '../page-objects/work-item-detail.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 
 /**
  * RA-739 / RA-495. An add-ORS application in Case Management has its own
- * header: the site name and ORS id as the title (the reference is in the
- * breadcrumb only), no organisation, and the meta items in the order
- * re-accreditation shares. The charge is the site's own. It has four
- * tabs (Application summary, Accreditation summary, Related change applications,
- * Application history); their content is `ra-769-accreditation-summary-tab`
+ * header: the site name and ORS id as the title (the application reference is
+ * in the breadcrumb, the submission reference captioned under it, RA-936),
+ * no organisation, and the meta items in the order re-accreditation shares.
+ * The charge is the site's own. It has four tabs (Application summary,
+ * Accreditation summary, Related change applications, Application history);
+ * their content is `ra-769-accreditation-summary-tab`
  * and `ra-770-related-requests-tab`.
  * Every tab keeps the same header.
  *
@@ -32,8 +34,11 @@ async function expectAddOrsHeader(submission) {
   const [{ applicationReference }] = submission.workItems
   const [site] = submission.sites
 
-  // No caption: the breadcrumb already shows the reference.
-  await expect(headerField('caption')).not.toExist()
+  // RA-936: the caption is "Submission reference SUB-…"; the breadcrumb keeps
+  // the application reference.
+  await expect(workItemDetail.caseHeaderCaption()).toHaveText(
+    `Submission reference ${submission.submissionReference}`
+  )
   await expect(headerField('title')).toHaveText(
     `${site.siteName} (${site.orsId})`
   )
@@ -58,6 +63,10 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
       organisationNamePrefix: 'RA495 Add ORS Header Ltd',
       siteCount: 2
     })
+    assertSubmissionReference(
+      submission.submissionReference,
+      'The add-ORS request'
+    )
     await login.login()
     await workItems.openWorkItem(submission.workItems[0].id)
   })
@@ -67,7 +76,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
   })
 
   describe('Application summary', () => {
-    it('titles the header with the site, the reference only in the breadcrumb', async () => {
+    it('titles the header with the site, the application reference in the breadcrumb and the submission reference under it', async () => {
       await expect(workItemDetail.addOverseasSiteDetail()).toExist()
       await expectAddOrsHeader(submission)
     })

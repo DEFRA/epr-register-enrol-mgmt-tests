@@ -5,6 +5,7 @@ import detail from '../page-objects/work-item-detail.page.js'
 import decision, { todayInUk } from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { dulyMake, logDecision } from '../support/standard-lifecycle-journey.js'
 
@@ -69,6 +70,7 @@ describe('RA-495 add-ORS determination', () => {
   let earliest
   let latest
   let accreditationYear
+  let submissionReference
 
   before(async () => {
     const submission = await submitAddOverseasSiteRequest({
@@ -77,6 +79,8 @@ describe('RA-495 add-ORS determination', () => {
     })
     ;[approval, refusal, earliest, latest] = submission.workItems
     accreditationYear = submission.payload.accreditationYear
+    submissionReference = submission.submissionReference
+    assertSubmissionReference(submissionReference, 'The add-ORS request')
     await login.login()
     await dulyMake(approval.id)
     await dulyMake(refusal.id)
@@ -109,6 +113,14 @@ describe('RA-495 add-ORS determination', () => {
       await detail.clickLogDecision()
       await decision.waitForDecisionUrl(approval.id, TYPE_ID)
       await decision.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await decision.captionText()).toBe(
+        `Application reference ${approval.applicationReference}`
+      )
+      expect(await decision.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       expect(await decision.hasOutcomeRadio('approved')).toBe(true)
       expect(await decision.hasOutcomeRadio('refused')).toBe(true)
       expect(await decision.warningTextText()).toBe(
@@ -214,19 +226,24 @@ describe('RA-495 add-ORS determination', () => {
       })
     })
 
-    it('tags the application "Approved" with the approval banner, its Application reference and no accreditation ID', async () => {
+    it('tags the application "Approved" with the approval banner, its Application and Submission references and no accreditation ID', async () => {
       await workItems.openWorkItem(approval.id)
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.stateTagText()).toBe('Approved')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
       )
-      const { applicationReference } = (await getWorkItem(approval.id)).payload
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(approval.id)
+      ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('approved')} Application reference: ${applicationReference}`
+        `${PENDING_BANNER_SENTENCE('approved')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${applicationReference}`
+      )
+      expect(await detail.pendingContactSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
     })
@@ -266,16 +283,18 @@ describe('RA-495 add-ORS determination', () => {
       await logDecision(refusal.id, 'refused')
     })
 
-    it('tags the application "Refused" with the refusal banner and its Application reference', async () => {
+    it('tags the application "Refused" with the refusal banner and its Application and Submission references (RA-937)', async () => {
       await workItems.openWorkItem(refusal.id)
       await detail.assertStateId('rejected-pending-contact')
       expect(await detail.stateTagText()).toBe('Refused')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application refused'
       )
-      const { applicationReference } = (await getWorkItem(refusal.id)).payload
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(refusal.id)
+      ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference}`
+        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })
 
@@ -294,6 +313,21 @@ describe('RA-495 add-ORS determination', () => {
     it('records the submission date as the effective date', async () => {
       const { payload, submittedAt } = await getWorkItem(refusal.id)
       expect(payload.effectiveDate).toBe(ukIsoDateOf(submittedAt))
+    })
+
+    it('captions Confirm applicant contact with the Application and Submission references (RA-936)', async () => {
+      await workItems.openWorkItem(refusal.id)
+      await detail.clickConfirmApplicantContact()
+      await confirmContact.waitForConfirmUrl(refusal.id, TYPE_ID)
+      await confirmContact.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await confirmContact.captionText()).toBe(
+        `Application reference ${refusal.applicationReference}`
+      )
+      expect(await confirmContact.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
     })
 
     it('refuses an unticked confirmation and changes nothing', async () => {

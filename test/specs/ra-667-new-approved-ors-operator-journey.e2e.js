@@ -31,6 +31,7 @@ import {
   submitNewRegisteredOrs,
   waitForNewOrsItemStatus
 } from '../support/operator-new-registered-ors.js'
+import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 
 /** The UK calendar date of `date`, as yyyy-MM-dd. */
 const ukIsoDate = (date) =>
@@ -150,10 +151,15 @@ describeIfMonorepoMongo(
         await expectNotAdded(newOrs.orsId)
       })
 
-      it('shows the case as a New approved ORS with its £328.00 charge', async () => {
+      it('shows the case as a New approved ORS with its submission reference caption (RA-936) and £328.00 charge', async () => {
+        const { submissionReference } = (await getWorkItem(newOrs.id)).payload
+        expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
         await workItems.openWorkItem(newOrs.id)
         await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
           `${newOrs.details.siteName} (${newOrs.orsId})`
+        )
+        await expect(detail.caseHeaderCaption()).toHaveText(
+          `Submission reference ${submissionReference}`
         )
         expect(await detail.caseHeaderMeta()).toEqual(
           expect.arrayContaining([

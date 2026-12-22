@@ -45,6 +45,26 @@ import { uniquePostcode } from './unique-postcode.js'
 const hex = () => randomBytes(6).toString('hex')
 
 /**
+ * RA-739 / RA-936. A work item's submission reference, `SUB-{yyyy}-{nnnn}`.
+ * The sequence never wraps, so it grows past 9999 on a long-lived stack.
+ * Specs check a fixture's reference against it before expecting it on a page.
+ */
+export const SUBMISSION_REFERENCE = /^SUB-\d{4}-\d{4,}$/
+
+/**
+ * For `before` hooks: throws, naming the fixture, when its submission
+ * reference isn't a SUBMISSION_REFERENCE, so a bad fixture fails with a
+ * clear message rather than a failed expect inside the hook.
+ */
+export function assertSubmissionReference(reference, fixture) {
+  if (!SUBMISSION_REFERENCE.test(reference ?? '')) {
+    throw new Error(
+      `${fixture} has no valid submission reference: expected SUB-yyyy-nnnn, got ${JSON.stringify(reference)}`
+    )
+  }
+}
+
+/**
  * The fields every real submission carries. Fixtures spread their own
  * fields over this.
  */

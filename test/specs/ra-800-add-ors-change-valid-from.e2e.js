@@ -1,7 +1,7 @@
 import { $, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
-import detail from '../page-objects/work-item-detail.page.js'
+import detail, { squash } from '../page-objects/work-item-detail.page.js'
 import changeValidFrom from '../page-objects/change-valid-from.page.js'
 import {
   confirmApplicantContact,
@@ -10,6 +10,7 @@ import {
 } from '../support/standard-lifecycle-journey.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
+import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 import { isoDate, slashDate, summaryDate } from '../support/dates.js'
 import {
   ROTTERDAM,
@@ -133,6 +134,18 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.clickLink()
       await changeValidFrom.waitForChangeValidFromUrl(change.id, TYPE_ID)
       await changeValidFrom.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(change.id)
+      ).payload
+      expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
+      expect(await changeValidFrom.captionText()).toBe(
+        `Application reference ${applicationReference}`
+      )
+      expect(await changeValidFrom.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
         `The current valid from date is ${slashDate(original)}`
       )
@@ -220,16 +233,25 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.waitForDetailUrl(change.id)
     })
 
-    it('returns to the summary with the Updated banner and the Application reference', async () => {
+    it('returns to the summary with the Updated banner and the Application and Submission references', async () => {
       await detail.assertFlashBanner()
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Updated')
       expect(banner).toContain(
         `Valid from date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
       )
-      const { applicationReference } = (await getWorkItem(change.id)).payload
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(change.id)
+      ).payload
       expect(await detail.flashBannerApplicationReferenceText()).toBe(
         `Application reference: ${applicationReference}`
+      )
+      expect(await detail.flashBannerSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
+      )
+      // Checks line order: Application reference, then Submission reference.
+      expect(squash(await detail.flashBannerText())).toContain(
+        `Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })
 
