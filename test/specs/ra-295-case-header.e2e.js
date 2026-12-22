@@ -211,8 +211,8 @@ describe('RA-295 case header on the work item detail page', () => {
     it('captions the submission reference under the breadcrumb (RA-936)', async () => {
       const { submissionReference } = item.payload
       expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
-      await expect(detail.caseHeaderSubmissionReference()).toHaveText(
-        submissionReference
+      await expect(detail.caseHeaderCaption()).toHaveText(
+        `Submission reference ${submissionReference}`
       )
       await expect(detail.caseHeaderField('accreditationRef')).toHaveText(
         item.applicationReference

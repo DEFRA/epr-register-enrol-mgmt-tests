@@ -158,8 +158,8 @@ describeIfMonorepoMongo(
         await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
           `${newOrs.details.siteName} (${newOrs.orsId})`
         )
-        await expect(detail.caseHeaderSubmissionReference()).toHaveText(
-          submissionReference
+        await expect(detail.caseHeaderCaption()).toHaveText(
+          `Submission reference ${submissionReference}`
         )
         expect(await detail.caseHeaderMeta()).toEqual(
           expect.arrayContaining([

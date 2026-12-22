@@ -118,8 +118,8 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
-      await expect(detail.caseHeaderSubmissionReference()).toHaveText(
-        request.submissionReference
+      await expect(detail.caseHeaderCaption()).toHaveText(
+        `Submission reference ${request.submissionReference}`
       )
       await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference

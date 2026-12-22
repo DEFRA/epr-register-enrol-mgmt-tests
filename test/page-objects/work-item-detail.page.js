@@ -19,7 +19,7 @@ const FLASH_BANNER_SELECTOR = '[data-testid="work-item-flash-banner"]'
 const SAMPLING_INSPECTION_PLAN_ROW = 'sampling-inspection-plan'
 
 /** Collapse runs of whitespace (including newlines) and trim, as the page shows text. */
-const squash = (text) => text.replace(/\s+/g, ' ').trim()
+export const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
 /**
  * Build an XPath 1.0 string literal that safely encodes a JS string,
@@ -636,15 +636,6 @@ class WorkItemDetailPage extends Page {
         '[data-testid="work-item-flash-banner-submission-reference"]'
       ).getText()
     )
-  }
-
-  /**
-   * RA-936. `flashBannerText()`, whitespace-collapsed: its title and text,
-   * then any "Application reference: …" and "Submission reference: …" lines,
-   * in page order.
-   */
-  async flashBannerContentText() {
-    return squash(await this.flashBannerText())
   }
 
   /**
@@ -1845,12 +1836,12 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
-   * RA-936. The case header's caption: the bare submission reference
-   * (`SUB-{yyyy}-{nnnn}`) between the breadcrumb and the heading, on every
-   * case tab of every application type. Absent for a work item with no
-   * submission reference (created before RA-739).
+   * RA-936. The case header's caption, "Submission reference SUB-{yyyy}-{nnnn}",
+   * between the breadcrumb and the heading, on every case tab of every
+   * application type. Absent for a work item with no submission reference
+   * (created before RA-739).
    */
-  caseHeaderSubmissionReference() {
+  caseHeaderCaption() {
     return this.caseHeaderFieldByKey('caption')
   }
 

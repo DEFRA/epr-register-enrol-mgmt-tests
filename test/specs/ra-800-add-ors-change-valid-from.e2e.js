@@ -1,7 +1,7 @@
 import { $, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
-import detail from '../page-objects/work-item-detail.page.js'
+import detail, { squash } from '../page-objects/work-item-detail.page.js'
 import changeValidFrom from '../page-objects/change-valid-from.page.js'
 import {
   confirmApplicantContact,
@@ -250,7 +250,7 @@ describe('RA-800 add-ORS change valid from date', () => {
         `Submission reference: ${submissionReference}`
       )
       // Checks line order: Application reference, then Submission reference.
-      expect(await detail.flashBannerContentText()).toContain(
+      expect(squash(await detail.flashBannerText())).toContain(
         `Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })

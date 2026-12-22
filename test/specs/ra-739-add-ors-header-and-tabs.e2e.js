@@ -34,10 +34,10 @@ async function expectAddOrsHeader(submission) {
   const [{ applicationReference }] = submission.workItems
   const [site] = submission.sites
 
-  // RA-936: the caption is the submission reference; the breadcrumb keeps
+  // RA-936: the caption is "Submission reference SUB-…"; the breadcrumb keeps
   // the application reference.
-  await expect(workItemDetail.caseHeaderSubmissionReference()).toHaveText(
-    submission.submissionReference
+  await expect(workItemDetail.caseHeaderCaption()).toHaveText(
+    `Submission reference ${submission.submissionReference}`
   )
   await expect(headerField('title')).toHaveText(
     `${site.siteName} (${site.orsId})`

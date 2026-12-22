@@ -142,8 +142,8 @@ describe('RA-782 / RA-767 an ORS update reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
-      await expect(detail.caseHeaderSubmissionReference()).toHaveText(
-        request.submissionReference
+      await expect(detail.caseHeaderCaption()).toHaveText(
+        `Submission reference ${request.submissionReference}`
       )
       await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference

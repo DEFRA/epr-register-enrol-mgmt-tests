@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
-import detail from '../page-objects/work-item-detail.page.js'
+import detail, { squash } from '../page-objects/work-item-detail.page.js'
 import decision from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import changeValidFrom from '../page-objects/change-valid-from.page.js'
@@ -299,7 +299,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
         `Submission reference: ${submissionReference}`
       )
       // Checks line order: Application reference, then Submission reference.
-      expect(await detail.flashBannerContentText()).toContain(
+      expect(squash(await detail.flashBannerText())).toContain(
         `Application reference: ${approval.applicationReference} Submission reference: ${submissionReference}`
       )
       expect((await detail.validToRow()).value).toBe(summaryDate(corrected))

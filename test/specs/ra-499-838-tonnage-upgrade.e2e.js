@@ -235,8 +235,8 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
     it('heads the case with the organisation, the submission reference caption (RA-936) and the eight meta items, no submitted date', async () => {
       const { payload } = approval
       await expect(detail.upgradeTonnageBandDetail()).toExist()
-      await expect(detail.caseHeaderSubmissionReference()).toHaveText(
-        approval.submissionReference
+      await expect(detail.caseHeaderCaption()).toHaveText(
+        `Submission reference ${approval.submissionReference}`
       )
       await expect(detail.caseHeaderField('orgName')).toHaveText(
         payload.organisationName
