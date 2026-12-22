@@ -18,6 +18,7 @@ import {
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
 import { farFutureDeadline } from '../support/sla-extend-date.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 
 const NO_VALUE = '-'
 
@@ -37,7 +38,8 @@ const TAB_KEYS = [
  * operator backend sends it (see support/withdraw-overseas-site-api.js).
  *
  *   header    AC1: the site name and ORS id as the title, the application
- *             reference in the breadcrumb only (no caption), no location, "-" for the charge and
+ *             reference in the breadcrumb, the submission reference captioned
+ *             under it (RA-936), no location, "-" for the charge and
  *             payment date
  *   summary   AC2: the ORS read-only, its interim sites, and the notice
  *             that approval removes them
@@ -71,6 +73,10 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       withdrawalCount: 2
     })
     ;[approval, refusal] = request.withdrawals
+    assertSubmissionReference(
+      request.submissionReference,
+      'The ORS withdrawal request'
+    )
     effectiveYear = String(request.payload.accreditationYear)
     await login.login()
   })
@@ -112,7 +118,9 @@ describe('RA-813 an ORS withdrawal reviewed in Case Management', () => {
       await expect(detail.caseHeaderFieldByKey('title')).toHaveText(
         `${site.siteName} (${site.orsId})`
       )
-      await expect(detail.caseHeaderFieldByKey('caption')).not.toExist()
+      await expect(detail.caseHeaderCaption()).toHaveText(
+        `Submission reference ${request.submissionReference}`
+      )
       await expect(detail.caseHeaderFieldByKey('accreditation-ref')).toHaveText(
         workItem.applicationReference
       )

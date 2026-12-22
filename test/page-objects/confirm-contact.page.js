@@ -41,11 +41,6 @@ class ConfirmContactPage extends StandardLifecyclePage {
     return (await this.pageHeading.getText()).trim()
   }
 
-  /** "Application reference <ref>", the caption under the heading (RA-932). */
-  async captionText() {
-    return (await $('[data-testid="app-heading-caption"]').getText()).trim()
-  }
-
   checkbox() {
     return $('[data-testid="confirm-contact-checkbox"]')
   }

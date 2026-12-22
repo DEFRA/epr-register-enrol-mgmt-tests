@@ -19,7 +19,7 @@ const FLASH_BANNER_SELECTOR = '[data-testid="work-item-flash-banner"]'
 const SAMPLING_INSPECTION_PLAN_ROW = 'sampling-inspection-plan'
 
 /** Collapse runs of whitespace (including newlines) and trim, as the page shows text. */
-const squash = (text) => text.replace(/\s+/g, ' ').trim()
+export const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
 /**
  * Build an XPath 1.0 string literal that safely encodes a JS string,
@@ -564,7 +564,8 @@ class WorkItemDetailPage extends Page {
 
   /**
    * The banner body, whitespace-collapsed: the sentence plus any
-   * "Accreditation ID: …" and "Application reference: …" lines.
+   * "Accreditation ID: …", "Application reference: …" and "Submission
+   * reference: …" lines.
    */
   async pendingContactBannerText() {
     return squash(
@@ -576,7 +577,8 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-812. The banner's sentence alone, whitespace-collapsed: without the
-   * "Accreditation ID" or "Application reference" lines under it.
+   * "Accreditation ID", "Application reference" or "Submission reference"
+   * lines under it.
    */
   async pendingContactBannerSentence() {
     return squash(
@@ -605,11 +607,33 @@ class WorkItemDetailPage extends Page {
     )
   }
 
+  /**
+   * RA-936 / RA-937. "Submission reference: {reference}" on the
+   * pending-contact (Application approved / refused) banner, the line after
+   * its Application reference.
+   */
+  async pendingContactSubmissionReferenceText() {
+    return squash(
+      await $(
+        '[data-testid="standard-lifecycle-submission-reference"]'
+      ).getText()
+    )
+  }
+
   /** RA-932. "Application reference: {reference}" under the Updated flash banner's text. */
   async flashBannerApplicationReferenceText() {
     return squash(
       await $(
         '[data-testid="work-item-flash-banner-application-reference"]'
+      ).getText()
+    )
+  }
+
+  /** RA-936. "Submission reference: {reference}" after the Updated flash banner's Application reference. */
+  async flashBannerSubmissionReferenceText() {
+    return squash(
+      await $(
+        '[data-testid="work-item-flash-banner-submission-reference"]'
       ).getText()
     )
   }
@@ -1809,6 +1833,16 @@ class WorkItemDetailPage extends Page {
    */
   caseHeaderFieldByKey(key) {
     return this.caseHeader().$(`[data-testid="case-header-${key}"]`)
+  }
+
+  /**
+   * RA-936. The case header's caption, "Submission reference SUB-{yyyy}-{nnnn}",
+   * between the breadcrumb and the heading, on every case tab of every
+   * application type. Absent for a work item with no submission reference
+   * (created before RA-739).
+   */
+  caseHeaderCaption() {
+    return this.caseHeaderFieldByKey('caption')
   }
 
   /** RA-739. The add-ORS detail page's own container. */

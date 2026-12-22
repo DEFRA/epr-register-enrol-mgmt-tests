@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals'
 import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
-import detail from '../page-objects/work-item-detail.page.js'
+import detail, { squash } from '../page-objects/work-item-detail.page.js'
 import decision from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import changeValidFrom from '../page-objects/change-valid-from.page.js'
@@ -24,6 +24,7 @@ import {
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
 import { describeIfMonorepoMongo } from '../support/operator-journey-store.js'
+import { assertSubmissionReference } from '../support/work-item-api.js'
 import {
   GDANSK,
   PORTO,
@@ -77,6 +78,7 @@ async function assigneeName() {
 describe('RA-812 ORS withdrawal valid to date', () => {
   let approval
   let refusal
+  let submissionReference
   let accreditationYear
   let original
   let corrected
@@ -88,6 +90,8 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       withdrawalCount: 2
     })
     ;[approval, refusal] = request.withdrawals.map((w) => w.workItem)
+    submissionReference = request.submissionReference
+    assertSubmissionReference(submissionReference, 'The ORS withdrawal request')
     accreditationYear = request.payload.accreditationYear
     // AC03: 1 January of the accreditation year is before the submission
     // date whenever the run happens.
@@ -167,13 +171,20 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect(isoDate(original) <= ukIsoDateOf(submittedAt)).toBe(true)
     })
 
-    it('the application page shows the application approved, with its Application reference and Confirm applicant contact (RA-932 section 4)', async () => {
+    it('the application page shows the application approved, with its Application and Submission references and Confirm applicant contact (RA-932 section 4)', async () => {
       await detail.assertStateId('approved-pending-contact')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
+      )
+      expect(await detail.pendingContactSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
+      )
+      // Checks line order: Application reference, then Submission reference.
+      expect(await detail.pendingContactBannerText()).toContain(
+        `Application reference: ${approval.applicationReference} Submission reference: ${submissionReference}`
       )
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
     })
@@ -185,6 +196,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect(await confirmContact.captionText()).toBe(
         `Application reference ${approval.applicationReference}`
       )
+      // RA-936 (B1): then the Submission reference line.
+      expect(await confirmContact.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       await confirmContact.cancel()
       await confirmContact.waitForDetailUrl(approval.id)
       await detail.assertStateId('approved-pending-contact')
@@ -192,7 +207,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
   })
 
   describe('awaiting contact (AC06, AC11)', () => {
-    it('shows the application approved, with its Application reference', async () => {
+    it('shows the application approved, with its Application and Submission references', async () => {
       await workItems.openWorkItem(approval.id)
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
@@ -202,6 +217,13 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
+      )
+      expect(await detail.pendingContactSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
+      )
+      // Checks line order: Application reference, then Submission reference.
+      expect(await detail.pendingContactBannerText()).toContain(
+        `Application reference: ${approval.applicationReference} Submission reference: ${submissionReference}`
       )
     })
 
@@ -223,6 +245,14 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await changeValidFrom.assertOnPage('Change valid to date')
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
         `The current valid to date is ${slashDate(original)}`
+      )
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await changeValidFrom.captionText()).toBe(
+        `Application reference ${approval.applicationReference}`
+      )
+      expect(await changeValidFrom.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
       )
       await changeValidFrom.setReason('A reason')
       await changeValidFrom.submit()
@@ -252,7 +282,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       )
     })
 
-    it('saves a changed date with the Updated banner and Application reference', async () => {
+    it('saves a changed date with the Updated banner and Application and Submission references', async () => {
       await changeValidFrom.gotoFor(approval.id, TYPE_ID)
       await changeValidFrom.setValidFromDate(corrected)
       await changeValidFrom.setReason(REASON)
@@ -264,6 +294,13 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       )
       expect(await detail.flashBannerApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
+      )
+      expect(await detail.flashBannerSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
+      )
+      // Checks line order: Application reference, then Submission reference.
+      expect(squash(await detail.flashBannerText())).toContain(
+        `Application reference: ${approval.applicationReference} Submission reference: ${submissionReference}`
       )
       expect((await detail.validToRow()).value).toBe(summaryDate(corrected))
       expect((await getWorkItem(approval.id)).payload.effectiveDate).toContain(
@@ -319,7 +356,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       })
     })
 
-    it('lands on the detail page: "Application refused", with its Application reference', async () => {
+    it('lands on the detail page: "Application refused", with its Application and Submission references (RA-937)', async () => {
       await logDecision(refusal.id, 'refused')
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application refused'
@@ -329,6 +366,13 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${refusal.applicationReference}`
+      )
+      expect(await detail.pendingContactSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
+      )
+      // Checks line order: Application reference, then Submission reference.
+      expect(await detail.pendingContactBannerText()).toContain(
+        `Application reference: ${refusal.applicationReference} Submission reference: ${submissionReference}`
       )
     })
 
