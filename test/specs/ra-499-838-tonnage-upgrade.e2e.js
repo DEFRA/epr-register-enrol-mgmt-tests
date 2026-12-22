@@ -227,9 +227,12 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       await workItems.openWorkItem(approval.workItem.id)
     })
 
-    it('heads the case with the organisation and the eight meta items, no submitted date', async () => {
+    it('heads the case with the organisation, the submission reference caption (RA-936) and the eight meta items, no submitted date', async () => {
       const { payload } = approval
       await expect(detail.upgradeTonnageBandDetail()).toExist()
+      await expect(detail.caseHeaderSubmissionReference()).toHaveText(
+        approval.submissionReference
+      )
       await expect(detail.caseHeaderField('orgName')).toHaveText(
         payload.organisationName
       )
@@ -369,6 +372,12 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.workItem.applicationReference}`
       )
+      expect(await detail.pendingContactSubmissionReferenceText()).toBe(
+        `Submission reference: ${approval.submissionReference}`
+      )
+      expect(await detail.pendingContactBannerText()).toContain(
+        `Application reference: ${approval.workItem.applicationReference} Submission reference: ${approval.submissionReference}`
+      )
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
       expect(await detail.hasAction('query')).toBe(false)
     })
@@ -422,6 +431,12 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${refusal.workItem.applicationReference}`
+      )
+      expect(await detail.pendingContactSubmissionReferenceText()).toBe(
+        `Submission reference: ${refusal.submissionReference}`
+      )
+      expect(await detail.pendingContactBannerText()).toContain(
+        `Application reference: ${refusal.workItem.applicationReference} Submission reference: ${refusal.submissionReference}`
       )
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
     })

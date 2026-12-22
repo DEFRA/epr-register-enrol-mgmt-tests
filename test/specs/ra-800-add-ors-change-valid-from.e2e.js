@@ -220,16 +220,24 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.waitForDetailUrl(change.id)
     })
 
-    it('returns to the summary with the Updated banner and the Application reference', async () => {
+    it('returns to the summary with the Updated banner and the Application and Submission references', async () => {
       await detail.assertFlashBanner()
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Updated')
       expect(banner).toContain(
         `Valid from date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
       )
-      const { applicationReference } = (await getWorkItem(change.id)).payload
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(change.id)
+      ).payload
       expect(await detail.flashBannerApplicationReferenceText()).toBe(
         `Application reference: ${applicationReference}`
+      )
+      expect(await detail.flashBannerSubmissionReferenceText()).toBe(
+        `Submission reference: ${submissionReference}`
+      )
+      expect(await detail.flashBannerContentText()).toContain(
+        `Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })
 

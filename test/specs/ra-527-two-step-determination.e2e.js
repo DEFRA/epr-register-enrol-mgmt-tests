@@ -123,15 +123,17 @@ describe('RA-527: two-step determination', () => {
       await detail.assertStateTagClass('govuk-tag--green')
     })
 
-    it('shows the "Application approved" banner with the minted accreditation ID, then the Application reference', async () => {
+    it('shows the "Application approved" banner with the minted accreditation ID, then the Application and Submission references', async () => {
       expect(await detail.hasPendingContactBanner()).toBe(true)
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application approved'
       )
       expect(stepOneAccreditationId).toMatch(ACCREDITATION_ID_SHAPE)
-      const { applicationReference } = (await getWorkItem(approval.id)).payload
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(approval.id)
+      ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('approved')} Accreditation ID: ${stepOneAccreditationId} Application reference: ${applicationReference}`
+        `${PENDING_BANNER_SENTENCE('approved')} Accreditation ID: ${stepOneAccreditationId} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })
 
@@ -182,14 +184,16 @@ describe('RA-527: two-step determination', () => {
       await detail.assertStateTagClass('govuk-tag--red')
     })
 
-    it('shows the "Application refused" banner with the Application reference and no accreditation ID', async () => {
+    it('shows the "Application refused" banner with the Application and Submission references and no accreditation ID', async () => {
       expect(await detail.hasPendingContactBanner()).toBe(true)
       expect(await detail.pendingContactBannerTitle()).toBe(
         'Application refused'
       )
-      const { applicationReference } = (await getWorkItem(refusal.id)).payload
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(refusal.id)
+      ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference}`
+        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
     })

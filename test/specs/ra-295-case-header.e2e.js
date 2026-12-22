@@ -207,6 +207,17 @@ describe('RA-295 case header on the work item detail page', () => {
       expect(headerRef).not.toBe('')
     })
 
+    it('captions the submission reference under the breadcrumb (RA-936)', async () => {
+      const { submissionReference } = item.payload
+      expect(submissionReference).toMatch(/^SUB-\d{4}-\d{4,}$/)
+      await expect(detail.caseHeaderSubmissionReference()).toHaveText(
+        submissionReference
+      )
+      await expect(detail.caseHeaderField('accreditationRef')).toHaveText(
+        item.applicationReference
+      )
+    })
+
     it('navigates back to the applications list from the header link', async () => {
       // The AC is that the link takes you back to the list, so this clicks it
       // and waits for the navigation rather than inspecting the href.

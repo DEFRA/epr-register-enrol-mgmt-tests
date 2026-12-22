@@ -564,7 +564,8 @@ class WorkItemDetailPage extends Page {
 
   /**
    * The banner body, whitespace-collapsed: the sentence plus any
-   * "Accreditation ID: …" and "Application reference: …" lines.
+   * "Accreditation ID: …", "Application reference: …" and "Submission
+   * reference: …" lines.
    */
   async pendingContactBannerText() {
     return squash(
@@ -605,12 +606,47 @@ class WorkItemDetailPage extends Page {
     )
   }
 
+  /**
+   * RA-936 / RA-937. "Submission reference: {reference}" on the
+   * pending-contact (Application approved / refused) banner, the line after
+   * its Application reference.
+   */
+  async pendingContactSubmissionReferenceText() {
+    return squash(
+      await $(
+        '[data-testid="standard-lifecycle-submission-reference"]'
+      ).getText()
+    )
+  }
+
   /** RA-932. "Application reference: {reference}" under the Updated flash banner's text. */
   async flashBannerApplicationReferenceText() {
     return squash(
       await $(
         '[data-testid="work-item-flash-banner-application-reference"]'
       ).getText()
+    )
+  }
+
+  /** RA-936. "Submission reference: {reference}" after the Updated flash banner's Application reference. */
+  async flashBannerSubmissionReferenceText() {
+    return squash(
+      await $(
+        '[data-testid="work-item-flash-banner-submission-reference"]'
+      ).getText()
+    )
+  }
+
+  /**
+   * RA-936. The flash banner's body, whitespace-collapsed: its text, then any
+   * "Application reference: …" and "Submission reference: …" lines, in page
+   * order.
+   */
+  async flashBannerContentText() {
+    return squash(
+      await $(FLASH_BANNER_SELECTOR)
+        .$('.govuk-notification-banner__content')
+        .getText()
     )
   }
 
@@ -1809,6 +1845,16 @@ class WorkItemDetailPage extends Page {
    */
   caseHeaderFieldByKey(key) {
     return this.caseHeader().$(`[data-testid="case-header-${key}"]`)
+  }
+
+  /**
+   * RA-936. The case header's caption: the bare submission reference
+   * (`SUB-{yyyy}-{nnnn}`) between the breadcrumb and the heading, on every
+   * case tab of every application type. Absent for a work item with no
+   * submission reference (created before RA-739).
+   */
+  caseHeaderSubmissionReference() {
+    return this.caseHeaderFieldByKey('caption')
   }
 
   /** RA-739. The add-ORS detail page's own container. */

@@ -6,8 +6,9 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 
 /**
  * RA-739 / RA-495. An add-ORS application in Case Management has its own
- * header: the site name and ORS id as the title (the reference is in the
- * breadcrumb only), no organisation, and the meta items in the order
+ * header: the site name and ORS id as the title (the application reference is
+ * in the breadcrumb only, the submission reference captioned under it,
+ * RA-936), no organisation, and the meta items in the order
  * re-accreditation shares. The charge is the site's own. It has four
  * tabs (Application summary, Accreditation summary, Related change applications,
  * Application history); their content is `ra-769-accreditation-summary-tab`
@@ -32,8 +33,11 @@ async function expectAddOrsHeader(submission) {
   const [{ applicationReference }] = submission.workItems
   const [site] = submission.sites
 
-  // No caption: the breadcrumb already shows the reference.
-  await expect(headerField('caption')).not.toExist()
+  // RA-936: the caption is the submission reference; the breadcrumb keeps
+  // the application reference.
+  await expect(workItemDetail.caseHeaderSubmissionReference()).toHaveText(
+    submission.submissionReference
+  )
   await expect(headerField('title')).toHaveText(
     `${site.siteName} (${site.orsId})`
   )
@@ -67,7 +71,7 @@ describe('RA-739 / RA-495 add-ORS application header and tabs', () => {
   })
 
   describe('Application summary', () => {
-    it('titles the header with the site, the reference only in the breadcrumb', async () => {
+    it('titles the header with the site, the application reference in the breadcrumb and the submission reference under it', async () => {
       await expect(workItemDetail.addOverseasSiteDetail()).toExist()
       await expectAddOrsHeader(submission)
     })
