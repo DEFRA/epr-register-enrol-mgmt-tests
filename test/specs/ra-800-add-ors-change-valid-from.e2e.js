@@ -10,6 +10,7 @@ import {
 } from '../support/standard-lifecycle-journey.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
+import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 import { isoDate, slashDate, summaryDate } from '../support/dates.js'
 import {
   ROTTERDAM,
@@ -133,6 +134,18 @@ describe('RA-800 add-ORS change valid from date', () => {
       await changeValidFrom.clickLink()
       await changeValidFrom.waitForChangeValidFromUrl(change.id, TYPE_ID)
       await changeValidFrom.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      const { applicationReference, submissionReference } = (
+        await getWorkItem(change.id)
+      ).payload
+      expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
+      expect(await changeValidFrom.captionText()).toBe(
+        `Application reference ${applicationReference}`
+      )
+      expect(await changeValidFrom.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
         `The current valid from date is ${slashDate(original)}`
       )

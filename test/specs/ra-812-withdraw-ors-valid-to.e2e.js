@@ -195,6 +195,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect(await confirmContact.captionText()).toBe(
         `Application reference ${approval.applicationReference}`
       )
+      // RA-936 (B1): then the Submission reference line.
+      expect(await confirmContact.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       await confirmContact.cancel()
       await confirmContact.waitForDetailUrl(approval.id)
       await detail.assertStateId('approved-pending-contact')
@@ -239,6 +243,14 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await changeValidFrom.assertOnPage('Change valid to date')
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
         `The current valid to date is ${slashDate(original)}`
+      )
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await changeValidFrom.captionText()).toBe(
+        `Application reference ${approval.applicationReference}`
+      )
+      expect(await changeValidFrom.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
       )
       await changeValidFrom.setReason('A reason')
       await changeValidFrom.submit()

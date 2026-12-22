@@ -5,6 +5,7 @@ import detail from '../page-objects/work-item-detail.page.js'
 import decision, { todayInUk } from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
+import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { dulyMake, logDecision } from '../support/standard-lifecycle-journey.js'
 
@@ -69,6 +70,7 @@ describe('RA-495 add-ORS determination', () => {
   let earliest
   let latest
   let accreditationYear
+  let submissionReference
 
   before(async () => {
     const submission = await submitAddOverseasSiteRequest({
@@ -77,6 +79,8 @@ describe('RA-495 add-ORS determination', () => {
     })
     ;[approval, refusal, earliest, latest] = submission.workItems
     accreditationYear = submission.payload.accreditationYear
+    submissionReference = submission.submissionReference
+    expect(submissionReference).toMatch(SUBMISSION_REFERENCE)
     await login.login()
     await dulyMake(approval.id)
     await dulyMake(refusal.id)
@@ -109,6 +113,14 @@ describe('RA-495 add-ORS determination', () => {
       await detail.clickLogDecision()
       await decision.waitForDecisionUrl(approval.id, TYPE_ID)
       await decision.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await decision.captionText()).toBe(
+        `Application reference ${approval.applicationReference}`
+      )
+      expect(await decision.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       expect(await decision.hasOutcomeRadio('approved')).toBe(true)
       expect(await decision.hasOutcomeRadio('refused')).toBe(true)
       expect(await decision.warningTextText()).toBe(
@@ -308,6 +320,14 @@ describe('RA-495 add-ORS determination', () => {
       await detail.clickConfirmApplicantContact()
       await confirmContact.waitForConfirmUrl(refusal.id, TYPE_ID)
       await confirmContact.assertOnPage()
+      // RA-936 (B1): the Submission reference line under the Application
+      // reference caption.
+      expect(await confirmContact.captionText()).toBe(
+        `Application reference ${refusal.applicationReference}`
+      )
+      expect(await confirmContact.submissionCaptionText()).toBe(
+        `Submission reference ${submissionReference}`
+      )
       await confirmContact.submit()
       await confirmContact.assertErrorSummary(
         'Confirm you have contacted the applicant about the decision'
