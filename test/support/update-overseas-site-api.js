@@ -88,7 +88,13 @@ function registeredUpdate({ details, siteName }) {
  * request: the add sites take the numbers before the update sites'. With
  * `selected` false it is a registered ORS instead (RA-681).
  */
-function buildUpdateSite({ token, organisationName, number, selected }) {
+function buildUpdateSite({
+  token,
+  organisationName,
+  number,
+  selected,
+  overrides = {}
+}) {
   const siteName = `${organisationName} ORS ${number}`
   const details = {
     siteName,
@@ -118,7 +124,7 @@ function buildUpdateSite({ token, organisationName, number, selected }) {
     s3Bucket: 'bes-evidence'
   })
 
-  return {
+  const update = {
     typeId: UPDATE_ORS_TYPE_ID,
     siteId: `e2e-site-${token}-u${number}`,
     orsId: String(number).padStart(3, '0'),
@@ -171,6 +177,27 @@ function buildUpdateSite({ token, organisationName, number, selected }) {
             }
           ]
   }
+  return withOverrides(update, overrides)
+}
+
+/**
+ * RA-935. `overrides.held` laid over the ORS as it stands (a key set to
+ * `undefined` is left out, as an ORS imported from Re/Ex holds no Basel
+ * codes) and `overrides.proposed` over its requested details (the Basel
+ * codes, recycling operations or conditions of export the update adds, which
+ * the operator backend sends only there, never in `previous`).
+ */
+function withOverrides(update, { held = {}, proposed = {} }) {
+  const overridden = { ...update, ...held }
+  for (const [key, value] of Object.entries(held)) {
+    if (value === undefined) {
+      delete overridden[key]
+    }
+  }
+  return {
+    ...overridden,
+    proposed: { ...update.proposed, ...proposed }
+  }
 }
 
 /**
@@ -190,13 +217,17 @@ function buildUpdateSite({ token, organisationName, number, selected }) {
  * update "Update approved ORS" or "Update registered ORS" from it.
  *
  * RA-755. `references` is as for `buildAddOverseasSiteRequest`.
+ *
+ * RA-935. `overrides[i]` (`{ held, proposed }`) changes the i-th update
+ * site: see `withOverrides`.
  */
 export function buildOrsUpdateRequest({
   organisationNamePrefix,
   addCount = 1,
   updateCount = 1,
   selected = true,
-  references
+  references,
+  overrides = []
 }) {
   const request = buildAddOverseasSiteRequest({
     organisationNamePrefix,
@@ -213,7 +244,8 @@ export function buildOrsUpdateRequest({
       token,
       organisationName,
       number: addCount + index + 1,
-      selected
+      selected,
+      overrides: overrides[index]
     })
   )
   const typeId = addCount > 0 ? ADD_ORS_TYPE_ID : UPDATE_ORS_TYPE_ID
@@ -263,14 +295,16 @@ export async function submitOrsUpdateRequest({
   addCount = 1,
   updateCount = 1,
   selected = true,
-  references
+  references,
+  overrides = []
 }) {
   const request = buildOrsUpdateRequest({
     organisationNamePrefix,
     addCount,
     updateCount,
     selected,
-    references
+    references,
+    overrides
   })
   const { body } = expectStatus(
     await postOrsUpdateRequest(request),
