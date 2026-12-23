@@ -573,6 +573,28 @@ describeIfMonorepoMongo(
         expect(summary.date).toBeNull()
       })
 
+      // RA-840: the approval email, and the approval date in Application history.
+      it('records the approval email and the approval date in Application history', async () => {
+        await detail.gotoAudit()
+        await detail.expandAllAuditEntryDetails()
+        expect(
+          (await detail.notificationSentEntriesForTemplate('TonnageApproved'))
+            .length
+        ).toBe(1)
+        await detail.assertNotificationDetailRowForTemplate(
+          'notification-sent',
+          'TonnageApproved',
+          'Recipient type',
+          'Operator'
+        )
+        const [isoYear, isoMonth, isoDay] = ukIsoDateOf(new Date()).split('-')
+        await detail.assertAuditDetailRow(
+          'applicant-contacted',
+          'Approval date',
+          `${isoDay}/${isoMonth}/${isoYear}`
+        )
+      })
+
       it('moves the accreditation to the requested band from the approval date to the end of the year', async () => {
         const status = await getTonnageUpgradeStatus(applicationId)
         expect(status.currentBand).toBe('UpTo10000')
@@ -613,6 +635,23 @@ describeIfMonorepoMongo(
         expect(await detail.flashBannerText()).toContain('Applicant contacted')
         expect(await detail.flashBannerText()).toContain(
           'The applicant has been contacted and the tonnage band stays as it was.'
+        )
+      })
+
+      // RA-840: the refusal email.
+      it('records the refusal email in Application history', async () => {
+        await workItems.openWorkItem(refused.id)
+        await detail.gotoAudit()
+        await detail.expandAllAuditEntryDetails()
+        expect(
+          (await detail.notificationSentEntriesForTemplate('TonnageRefused'))
+            .length
+        ).toBe(1)
+        await detail.assertNotificationDetailRowForTemplate(
+          'notification-sent',
+          'TonnageRefused',
+          'Recipient type',
+          'Operator'
         )
       })
 
