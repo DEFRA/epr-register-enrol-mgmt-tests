@@ -2133,6 +2133,11 @@ class WorkItemDetailPage extends Page {
     }
   }
 
+  /** RA-935. The label of one changed value in the operator's response. */
+  async operatorResponseLabel(key) {
+    return $(`[data-testid="operator-response-label-${key}"]`).getText()
+  }
+
   async operatorResponseBesFileNames() {
     const files = await $$('[data-testid="operator-response-bes-files"] li')
     return Promise.all([...files].map(async (f) => (await f.getText()).trim()))

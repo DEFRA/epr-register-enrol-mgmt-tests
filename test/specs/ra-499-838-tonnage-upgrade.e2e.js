@@ -7,7 +7,7 @@ import decision from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import { expectStatus } from '../support/backend-api.js'
 import { getWorkItem } from '../support/decision-api.js'
-import { ukIsoDateOf } from '../support/dates.js'
+import { fullDate, ukIsoDateOf } from '../support/dates.js'
 import {
   TONNAGE_BAND_LABELS,
   TONNAGE_UPGRADE_TYPE_ID as TYPE_ID,
@@ -571,6 +571,28 @@ describeIfMonorepoMongo(
         expect(summary.date).toBeNull()
       })
 
+      // RA-840: the approval email, and the approval date in Application history.
+      it('records the approval email and the approval date in Application history', async () => {
+        await detail.gotoAudit()
+        await detail.expandAllAuditEntryDetails()
+        expect(
+          (await detail.notificationSentEntriesForTemplate('TonnageApproved'))
+            .length
+        ).toBe(1)
+        await detail.assertNotificationDetailRowForTemplate(
+          'notification-sent',
+          'TonnageApproved',
+          'Recipient type',
+          'Operator'
+        )
+        const [year, month, day] = ukIsoDateOf(new Date()).split('-')
+        await detail.assertAuditDetailRow(
+          'applicant-contacted',
+          'Approval date',
+          fullDate({ day, month, year })
+        )
+      })
+
       it('moves the accreditation to the requested band from the approval date to the end of the year', async () => {
         const status = await getTonnageUpgradeStatus(applicationId)
         expect(status.currentBand).toBe('UpTo10000')
@@ -611,6 +633,23 @@ describeIfMonorepoMongo(
         expect(await detail.flashBannerText()).toContain('Applicant contacted')
         expect(await detail.flashBannerText()).toContain(
           'The applicant has been contacted. The tonnage band has not been updated on their accreditation.'
+        )
+      })
+
+      // RA-840: the refusal email.
+      it('records the refusal email in Application history', async () => {
+        await workItems.openWorkItem(refused.id)
+        await detail.gotoAudit()
+        await detail.expandAllAuditEntryDetails()
+        expect(
+          (await detail.notificationSentEntriesForTemplate('TonnageRefused'))
+            .length
+        ).toBe(1)
+        await detail.assertNotificationDetailRowForTemplate(
+          'notification-sent',
+          'TonnageRefused',
+          'Recipient type',
+          'Operator'
         )
       })
 
