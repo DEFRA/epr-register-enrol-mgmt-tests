@@ -294,6 +294,8 @@ describe('RA-755 Work items by accreditation, registration and organisation', ()
       'assignedToName',
       'payload'
     ]
+    // RA-947: an ORS in-year change item may also carry site.selected, and
+    // nothing else from the site.
     const ADMIN_UI_PAYLOAD_FIELDS = [
       'applicationReference',
       'operatorOrganisationId',
@@ -308,9 +310,13 @@ describe('RA-755 Work items by accreditation, registration and organisation', ()
           expect(ADMIN_UI_ITEM_FIELDS).toEqual(
             expect.arrayContaining(Object.keys(item))
           )
-          expect(Object.keys(item.payload).sort()).toEqual(
+          const { site, ...payload } = item.payload
+          expect(Object.keys(payload).sort()).toEqual(
             [...ADMIN_UI_PAYLOAD_FIELDS].sort()
           )
+          if ('site' in item.payload) {
+            expect(site).toStrictEqual({ selected: expect.any(Boolean) })
+          }
         }
       })
     }
