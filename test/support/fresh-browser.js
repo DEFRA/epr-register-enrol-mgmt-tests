@@ -14,7 +14,10 @@ import { setCookieConsentSeeding } from './cookie-consent.js'
 // WebDriver deletes cookies only for the page's origin, hence the hop to
 // each origin's open /health route. Module state in test/support and the
 // page objects is otherwise shared by the files of a group: keep it to caches
-// that hold for the whole run, or reset it here.
+// that hold for the whole run, or reset it here. Not reset (no spec uses them
+// today): localStorage and sessionStorage, windows or tabs a spec opened
+// beyond the first, and an alert left open. A spec that starts using one
+// must clean up after itself or have it reset here.
 
 let startingWindow
 
@@ -31,7 +34,7 @@ export async function noteStartingWindow(browser) {
 export async function freshBrowser(browser, origins) {
   setCookieConsentSeeding(true)
   if (startingWindow) {
-    await restoreWindow(startingWindow)
+    await restoreWindow(browser, startingWindow)
   }
   for (const origin of origins) {
     await browser.url(`${origin}/health`)
