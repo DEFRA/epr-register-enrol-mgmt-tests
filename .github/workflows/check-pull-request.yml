@@ -56,5 +56,3 @@ jobs:
         with:
           branch: ${{ github.head_ref }}
           journey-test-pr: true
-          # RA-941 trial: 6 browser sessions vs the default 4; keep whichever is faster and green.
-          sessions: 6
