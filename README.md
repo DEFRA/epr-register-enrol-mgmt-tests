@@ -47,6 +47,15 @@ npm run setup:husky
 
 Bypass in an emergency with `git commit --no-verify`.
 
+### Unit tests
+
+The helpers that build the wdio run (`test/support/*.test.js`) have unit
+tests on Node's own test runner; the PR check runs them:
+
+```bash
+npm run test:unit
+```
+
 ### Running local tests
 
 Start application you are testing on the url specified in `baseUrl` [wdio.local.conf.js](wdio.local.conf.js)
@@ -161,7 +170,8 @@ upgrades, which need the monorepo root stack's seeded orgs 50019, 50025 and
   four while the fe-tests @monorepo specs (including the fe-tests#200 specs,
   which also use Delhi) run: they share the org. The four clash with each
   other too: `wdio.conf.js` runs one spec at a time, so a single run is safe,
-  but `test:github` runs 3 parallel instances, and two instances against the
+  but `test:github` runs several browser sessions at once (`E2E_SESSIONS`,
+  see "Parallel sessions and spec groups"), and two of them against the
   root stack can reach org 50019 at once.
 - **Path B for ORS updates** (`test/support/operator-ors-updates.js`,
   RA-782). A change to an accredited ORS's details submitted through that
@@ -325,6 +335,34 @@ docker compose --env-file docker/config/cdp-test-baseline.env up -d --wait
 ```bash
 MANAGEMENT_BE=mytag MANAGEMENT_FE=mytag OPERATOR_BE=mytag docker compose up -d
 ```
+
+### Parallel sessions and spec groups
+
+`npm run test:github` runs `E2E_SESSIONS` browser sessions at once (default
+4). That one setting is both wdio's `maxInstances` and selenium's
+`SE_NODE_MAX_SESSIONS` in `compose.yml`, so set it for `docker compose up`
+and the test run alike; `run-journey-tests` takes it as its `sessions`
+input.
+
+```bash
+E2E_SESSIONS=6 docker compose up -d --wait
+E2E_SESSIONS=6 npm run test:github
+```
+
+The spec files run in groups, each group in one worker and one browser
+session, one file after another (`test/support/wdio-specs.js`), so a worker
+and a session start once per group, not once per file. The groups are cut
+from the files in name order and get smaller towards the end of the run;
+nothing lists them by hand, so a new spec file joins a group by itself and
+every file runs once. `--spec` still runs just the files you name.
+
+Between two files of a group the browser is reset as a new worker would have
+it (`test/support/fresh-browser.js`): cookies cleared on management-fe and
+the Entra ID stub (so nobody is still signed in), the window back to its
+starting size with no emulated viewport, and the cookie banner answer seeded
+again. Module-level state in `test/support` and the page objects is shared
+by the files of a group: keep it to what holds for the whole run, or reset it
+there.
 
 ### Journey tests failing on specs you didn't write
 

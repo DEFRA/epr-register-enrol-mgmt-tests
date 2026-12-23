@@ -48,6 +48,17 @@ async function clearEmulatedViewport() {
   }
 }
 
+/**
+ * RA-941. Puts the window back to `width` x `height` with no emulated
+ * viewport, whatever the specs before did with setViewport or
+ * setWindowSize. A grouped worker (test/support/fresh-browser.js) calls it
+ * between spec files with the size its session started at.
+ */
+export async function restoreWindow({ width, height }) {
+  await clearEmulatedViewport()
+  await browser.setWindowSize(width, height)
+}
+
 class Page {
   get pageHeading() {
     return $('h1')
