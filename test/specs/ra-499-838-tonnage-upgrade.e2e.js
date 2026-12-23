@@ -553,7 +553,7 @@ describeIfMonorepoMongo(
         expect(banner).toContain('Applicant contacted')
         expect(banner).not.toContain('Request granted')
         expect(banner).toContain(
-          'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
+          'The applicant has been contacted. The tonnage band has been updated on their accreditation.'
         )
         expect(await detail.hasPendingContactBanner()).toBe(false)
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
@@ -610,7 +610,7 @@ describeIfMonorepoMongo(
         expect(await detail.hasApprovalSummary()).toBe(false)
         expect(await detail.flashBannerText()).toContain('Applicant contacted')
         expect(await detail.flashBannerText()).toContain(
-          'The applicant has been contacted and the tonnage band stays as it was.'
+          'The applicant has been contacted. The tonnage band has not been updated on their accreditation.'
         )
       })
 
