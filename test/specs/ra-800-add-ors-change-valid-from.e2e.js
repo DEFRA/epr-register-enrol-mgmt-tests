@@ -11,7 +11,7 @@ import {
 import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
-import { isoDate, slashDate, summaryDate } from '../support/dates.js'
+import { fullDate, isoDate } from '../support/dates.js'
 import {
   ROTTERDAM,
   describeIfMonorepoMongo,
@@ -108,7 +108,7 @@ describe('RA-800 add-ORS change valid from date', () => {
     })
 
     it('shows the valid from date set at determination on the summary', async () => {
-      expect(await summaryValidFrom()).toBe(summaryDate(original))
+      expect(await summaryValidFrom()).toBe(fullDate(original))
       dueOnBefore = (await detail.caseHeaderFieldText('dueOn')).trim()
     })
 
@@ -147,7 +147,7 @@ describe('RA-800 add-ORS change valid from date', () => {
         `Submission reference ${submissionReference}`
       )
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
-        `The current valid from date is ${slashDate(original)}`
+        `The current valid from date is ${fullDate(original)}`
       )
       expect(await changeValidFrom.readDate()).toEqual({
         day: '',
@@ -238,7 +238,10 @@ describe('RA-800 add-ORS change valid from date', () => {
       const banner = await detail.flashBannerText()
       expect(banner).toContain('Updated')
       expect(banner).toContain(
-        `Valid from date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
+        `Valid from date updated to ${fullDate(corrected)}. Contact the applicant to tell them and then confirm that you've contacted them.`
+      )
+      expect(await detail.flashBannerLinkHref()).toContain(
+        `/work-items/${TYPE_ID}/${change.id}/confirm-contact`
       )
       const { applicationReference, submissionReference } = (
         await getWorkItem(change.id)
@@ -256,7 +259,7 @@ describe('RA-800 add-ORS change valid from date', () => {
     })
 
     it('shows only the new valid from date', async () => {
-      expect(await summaryValidFrom()).toBe(summaryDate(corrected))
+      expect(await summaryValidFrom()).toBe(fullDate(corrected))
       expect((await getWorkItem(change.id)).payload.effectiveDate).toBe(
         isoDate(corrected)
       )
@@ -278,11 +281,11 @@ describe('RA-800 add-ORS change valid from date', () => {
 
       const determination = await auditEntryText('determination-made')
       expect(determination).toContain('Valid from date')
-      expect(determination).toContain(slashDate(original))
+      expect(determination).toContain(fullDate(original))
 
       const correction = await auditEntryText('valid-from-changed')
       expect(correction).toContain(
-        `${slashDate(original)} → ${slashDate(corrected)}`
+        `${fullDate(original)} → ${fullDate(corrected)}`
       )
       expect(correction).toContain('Previous valid from date')
       expect(correction).toContain('New valid from date')
@@ -346,7 +349,7 @@ describeIfMonorepoMongo(
       await changeValidFrom.setReason('RA-800 e2e correction')
       await changeValidFrom.submit()
       await changeValidFrom.waitForDetailUrl(request.id)
-      expect(await summaryValidFrom()).toBe(summaryDate(corrected))
+      expect(await summaryValidFrom()).toBe(fullDate(corrected))
     })
 
     // RA-932 section 4: once granted, the Application approval section leads the
@@ -360,7 +363,7 @@ describeIfMonorepoMongo(
       const summary = await detail.approvalSummary()
       expect(summary.heading).toBe('Application approval')
       expect(summary.status).toBe('Granted')
-      expect(summary.date).toBe(summaryDate(corrected))
+      expect(summary.date).toBe(fullDate(corrected))
       expect(
         await $('[data-testid="app-detail-value-valid-from"]').isExisting()
       ).toBe(false)

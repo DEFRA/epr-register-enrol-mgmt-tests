@@ -12,13 +12,7 @@ import {
   startAssessment
 } from '../support/standard-lifecycle-journey.js'
 import { getWorkItem } from '../support/decision-api.js'
-import {
-  dateBoxes,
-  isoDate,
-  slashDate,
-  summaryDate,
-  ukIsoDateOf
-} from '../support/dates.js'
+import { dateBoxes, fullDate, isoDate, ukIsoDateOf } from '../support/dates.js'
 import {
   WITHDRAW_ORS_TYPE_ID,
   submitOrsWithdrawalRequest
@@ -213,7 +207,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
         'Application approved'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        'The application was approved. You now need to contact the applicant about the decision.'
+        "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
+      )
+      expect(await detail.pendingContactBannerLinkHref()).toContain(
+        `/work-items/${TYPE_ID}/${approval.id}/confirm-contact`
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
@@ -230,7 +227,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
     it('shows the valid to date on the Application summary', async () => {
       expect(await detail.validToRow()).toEqual({
         label: 'Valid to date',
-        value: summaryDate(original)
+        value: fullDate(original)
       })
     })
 
@@ -244,7 +241,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await changeValidFrom.waitForChangeValidFromUrl(approval.id, TYPE_ID)
       await changeValidFrom.assertOnPage('Change valid to date')
       expect((await changeValidFrom.currentValidFromText()).trim()).toBe(
-        `The current valid to date is ${slashDate(original)}`
+        `The current valid to date is ${fullDate(original)}`
       )
       // RA-936 (B1): the Submission reference line under the Application
       // reference caption.
@@ -290,7 +287,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await changeValidFrom.waitForDetailUrl(approval.id)
       await detail.assertFlashBanner()
       expect(await detail.flashBannerText()).toContain(
-        `Valid to date updated to ${slashDate(corrected)}. You now need to contact the applicant about the decision.`
+        `Valid to date updated to ${fullDate(corrected)}. Contact the applicant to tell them and then confirm that you've contacted them.`
+      )
+      expect(await detail.flashBannerLinkHref()).toContain(
+        `/work-items/${TYPE_ID}/${approval.id}/confirm-contact`
       )
       expect(await detail.flashBannerApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
@@ -302,7 +302,7 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       expect(squash(await detail.flashBannerText())).toContain(
         `Application reference: ${approval.applicationReference} Submission reference: ${submissionReference}`
       )
-      expect((await detail.validToRow()).value).toBe(summaryDate(corrected))
+      expect((await detail.validToRow()).value).toBe(fullDate(corrected))
       expect((await getWorkItem(approval.id)).payload.effectiveDate).toContain(
         isoDate(corrected)
       )
@@ -317,15 +317,13 @@ describe('RA-812 ORS withdrawal valid to date', () => {
 
       const determination = await auditEntryText('determination-made')
       expect(determination).toContain('Valid to date')
-      expect(determination).toContain(slashDate(original))
+      expect(determination).toContain(fullDate(original))
       expect(determination).toContain(`${caseworker} — `)
       expect(determination).toMatch(AUDIT_WHEN)
 
       const change = await auditEntryText('valid-from-changed')
       expect(change).toContain('Valid to date changed')
-      expect(change).toContain(
-        `${slashDate(original)} → ${slashDate(corrected)}`
-      )
+      expect(change).toContain(`${fullDate(original)} → ${fullDate(corrected)}`)
       expect(change).toContain('Previous valid to date')
       expect(change).toContain('New valid to date')
       expect(change).toContain('Changed by')
@@ -362,7 +360,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
         'Application refused'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        'The application was refused. You now need to contact the applicant about the decision.'
+        "Contact the applicant to tell them that their application has been refused and then confirm that you've contacted them."
+      )
+      expect(await detail.pendingContactBannerLinkHref()).toContain(
+        `/work-items/${TYPE_ID}/${refusal.id}/confirm-contact`
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${refusal.applicationReference}`
@@ -472,7 +473,7 @@ describeIfMonorepoMongo(
       await changeValidFrom.setReason(REASON)
       await changeValidFrom.submit()
       await changeValidFrom.waitForDetailUrl(withdrawal.id)
-      expect((await detail.validToRow()).value).toBe(summaryDate(corrected))
+      expect((await detail.validToRow()).value).toBe(fullDate(corrected))
     })
 
     it('confirming applicant contact grants it, with the Application approval section', async () => {
@@ -485,7 +486,7 @@ describeIfMonorepoMongo(
       expect(await detail.approvalSummaryLeadsTab()).toBe(true)
       expect(summary.status).toBe('Granted')
       expect(summary.approvedBy).toBe(caseworker)
-      expect(summary.date).toBe(summaryDate(corrected))
+      expect(summary.date).toBe(fullDate(corrected))
       // The section carries the date, so the separate row is gone.
       expect(await detail.validToRow()).toBeNull()
     })

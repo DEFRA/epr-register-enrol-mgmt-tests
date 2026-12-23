@@ -55,7 +55,7 @@ const pounds = (pence) =>
   `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`
 
 const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The application was ${outcome}. You now need to contact the applicant about the decision.`
+  `Contact the applicant to tell them that their application has been ${outcome} and then confirm that you've contacted them.`
 
 /**
  * RA-499 and RA-838. A tonnage band upgrade (`upgrade-tonnage-band`) in Case

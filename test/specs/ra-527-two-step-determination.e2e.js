@@ -45,7 +45,7 @@ import { getWorkItem, postDecision } from '../support/decision-api.js'
  */
 
 const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The application was ${outcome}. You now need to contact the applicant about the decision.`
+  `Contact the applicant to tell them that their application has been ${outcome} and then confirm that you've contacted them.`
 
 const ACCREDITATION_ID_SHAPE = /^A\d{2}[ESNW][RX]\d{6}\d{4}PL$/
 

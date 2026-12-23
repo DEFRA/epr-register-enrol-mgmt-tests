@@ -22,7 +22,7 @@ const ukIsoDateOf = (instant) =>
   )
 
 const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The application was ${outcome}. You now need to contact the applicant about the decision.`
+  `Contact the applicant to tell them that their application has been ${outcome} and then confirm that you've contacted them.`
 
 /**
  * While a determination awaits applicant contact, only Reassign, Unassign and

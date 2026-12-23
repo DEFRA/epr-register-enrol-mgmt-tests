@@ -588,6 +588,16 @@ class WorkItemDetailPage extends Page {
     )
   }
 
+  /**
+   * RA-948. The "confirm that you've contacted them" link that ends the
+   * banner's sentence, to the Confirm applicant contact page.
+   */
+  async pendingContactBannerLinkHref() {
+    return $(
+      '[data-testid="standard-lifecycle-pending-contact-link"]'
+    ).getAttribute('href')
+  }
+
   /** False for a refusal, whose banner carries no accreditation number. */
   async hasPendingContactAccreditationId() {
     return $(
@@ -636,6 +646,14 @@ class WorkItemDetailPage extends Page {
         '[data-testid="work-item-flash-banner-submission-reference"]'
       ).getText()
     )
+  }
+
+  /**
+   * RA-948. The "confirm that you've contacted them" link that ends the
+   * Updated flash banner's sentence, to the Confirm applicant contact page.
+   */
+  async flashBannerLinkHref() {
+    return $('[data-testid="work-item-flash-banner-link"]').getAttribute('href')
   }
 
   /**
@@ -2185,7 +2203,9 @@ class WorkItemDetailPage extends Page {
 
     const acceptable = [dayBefore, date, dayAfter].map(formatUkHeaderDate)
     const rendered = (await this.caseHeaderFieldText('dueOn')).trim()
-    const matches = acceptable.some((candidate) => rendered.includes(candidate))
+    // Exact match: since RA-948 dropped the leading zero, "1 Dec 2026" is a
+    // substring of "11 Dec 2026", so a contains check could pass wrongly.
+    const matches = acceptable.includes(rendered)
     return { acceptable, rendered, matches }
   }
 
@@ -2702,6 +2722,22 @@ class WorkItemDetailPage extends Page {
    */
   assignmentCurrent() {
     return $('[data-testid="assignment-current"]')
+  }
+
+  /**
+   * RA-948. The plain line leading the assignment panel while nobody holds
+   * the case: "Start or assign the application".
+   */
+  assignPanelHint() {
+    return $('[data-testid="assign-panel-hint"]')
+  }
+
+  /**
+   * RA-948. The plain line leading the actions panel, by state: "Duly make
+   * or query", "Make determination or query" or "Further action needed".
+   */
+  actionsPanelHint() {
+    return $('[data-testid="actions-panel-hint"]')
   }
 
   /**

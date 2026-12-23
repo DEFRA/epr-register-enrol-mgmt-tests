@@ -8,6 +8,7 @@ import {
   dulyMake
 } from '../support/re-accreditation-journey.js'
 import { withdrawAsOperatorOrThrow } from '../support/operator-withdrawal.js'
+import { fullDate } from '../support/dates.js'
 import { formatUkHeaderDate, utcDateParts } from '../support/uk-time.js'
 
 /**
@@ -34,13 +35,15 @@ const ORIGINAL_OFFSET = -10
 const FIRST_CHANGE_OFFSET = -5
 const SECOND_CHANGE_OFFSET = -2
 
-/** `dd/mm/yyyy`, as shown on the change page. */
+/**
+ * GDS `d MMMM yyyy` (RA-948), e.g. "5 July 2026", as the change page's
+ * "current" line and the audit log show it.
+ */
 function pageDate(dayOffset) {
-  const { day, month, year } = utcDateParts(new Date(), dayOffset)
-  return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`
+  return fullDate(utcDateParts(new Date(), dayOffset))
 }
 
-/** The case header's short GDS form, e.g. "15 Jul 2026". */
+/** The case header's short GDS form, e.g. "5 Jul 2026". */
 function headerDate(dayOffset) {
   const { day, month, year } = utcDateParts(new Date(), dayOffset)
   return formatUkHeaderDate(
@@ -220,7 +223,7 @@ describe('RA-576 change payment date', () => {
       await changePaymentDate.assertOnPage()
       // The page now reports the first change as the current date.
       expect(await changePaymentDate.currentPaymentDateText()).toContain(
-        pageDate(FIRST_CHANGE_OFFSET)
+        `The current payment date is ${pageDate(FIRST_CHANGE_OFFSET)}`
       )
       await changePaymentDate.setPaymentDate(
         utcDateParts(new Date(), SECOND_CHANGE_OFFSET)

@@ -76,6 +76,8 @@ describe('RA-410 The green CTA lifecycle', () => {
 
       await detail.assertStateId('submitted')
       expect(await detail.hasDulyMakeCta()).toBe(true)
+      // RA-948: a plain line leads the actions box, above the buttons.
+      await expect(detail.actionsPanelHint()).toHaveText('Duly make or query')
       // The later CTAs must not be offered out of order — a caseworker who
       // could log a decision on an unassessed application is the whole reason
       // these are sequenced.
@@ -102,6 +104,9 @@ describe('RA-410 The green CTA lifecycle', () => {
       // Positive hooks first, so the absence below cannot pass on a page that
       // failed to render.
       expect(await detail.hasLogDecisionCta()).toBe(true)
+      await expect(detail.actionsPanelHint()).toHaveText(
+        'Make determination or query'
+      )
       expect(await detail.hasAction('query')).toBe(true)
       await slaExtend.assertActionLinkFor(workItemId)
       expect(await detail.hasAssignmentControl('selfAssign')).toBe(true)
@@ -183,6 +188,9 @@ describe('RA-410 The green CTA lifecycle', () => {
       await detail.assertStateId('approved-pending-contact')
       await detail.assertState('Approved')
       expect(await detail.hasConfirmApplicantContactCta()).toBe(true)
+      await expect(detail.actionsPanelHint()).toHaveText(
+        'Further action needed'
+      )
     })
 
     it('step 4: "Confirm applicant contact" reaches the Granted terminal state', async () => {
@@ -314,6 +322,10 @@ describe('RA-410 The green CTA lifecycle', () => {
 
       await detail.unassign()
       await detail.assertUnassigned()
+      // RA-948: nobody holds it, so a plain line leads the assignment box.
+      await expect(detail.assignPanelHint()).toHaveText(
+        'Start or assign the application'
+      )
       // Still started after being released...
       await detail.assertStateId('assessment-started')
 
@@ -326,6 +338,8 @@ describe('RA-410 The green CTA lifecycle', () => {
       await detail.assertAssignedTo('Stub Caseworker One')
       await detail.assertStateId('assessment-started')
       expect(await detail.hasLogDecisionCta()).toBe(true)
+      // RA-948: the assignment box's line is for an unheld case only.
+      await expect(detail.assignPanelHint()).not.toBeExisting()
     })
 
     it('records no spurious transition in the audit history', async () => {
