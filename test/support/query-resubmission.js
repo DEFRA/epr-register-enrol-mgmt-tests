@@ -168,10 +168,11 @@ export async function raiseAddOrsQuery(
 }
 
 /**
- * RA-698. Simulate the operator answering an add-ORS query: the call the
- * operator backend makes to `POST /work-items/add-overseas-site/{id}/
- * resume-from-query` (the add-ORS route is typed, unlike the type-less query
- * and continue-review routes). Moves the item from `queried` to `updated`.
+ * RA-698. Simulate the operator answering an add-ORS query (or, RA-935, an
+ * ORS update's: see `typeId` below): the call the operator backend makes to
+ * `POST /work-items/add-overseas-site/{id}/resume-from-query` (the add-ORS
+ * route is typed, unlike the type-less query and continue-review routes).
+ * Moves the item from `queried` to `updated`.
  *
  * `site` holds the changed ORS values and each `interimSites[]` entry the
  * changed values of one interim site (matched on `siteNumber`), by the
@@ -181,18 +182,24 @@ export async function raiseAddOrsQuery(
  * The response must change something.
  *
  * Throws on anything other than 200, as `resumeFromQuery` does.
+ *
+ * RA-935. `typeId` `update-overseas-site` makes the call for an ORS update
+ * instead (the same body), whose `site` may also add `baselCodes`
+ * (comma-joined), `operationCodes` (comma-joined) and `conditionsOfExport`
+ * ("true"/"false") the approved ORS holds none of.
  */
-export async function resumeAddOrsFromQuery(
+export async function resumeOrsFromQuery(
   workItemId,
   {
     site = { siteName: 'Renamed in response to query' },
     interimSites = [],
-    besEvidenceFiles = []
+    besEvidenceFiles = [],
+    typeId = 'add-overseas-site'
   } = {}
 ) {
   const result = await managementBeRequest(
     'POST',
-    `/work-items/add-overseas-site/${workItemId}/resume-from-query`,
+    `/work-items/${typeId}/${workItemId}/resume-from-query`,
     {
       body: {
         responderContactDetails: {
@@ -209,7 +216,7 @@ export async function resumeAddOrsFromQuery(
   )
   if (result.status !== 200) {
     throw new Error(
-      `add-ORS resume-from-query for ${workItemId} returned ${result.status}: ` +
+      `${typeId} resume-from-query for ${workItemId} returned ${result.status}: ` +
         JSON.stringify(result.body)
     )
   }
