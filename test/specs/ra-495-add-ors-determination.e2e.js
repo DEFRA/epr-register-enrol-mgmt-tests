@@ -8,6 +8,7 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { assertSubmissionReference } from '../support/work-item-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { dulyMake, logDecision } from '../support/standard-lifecycle-journey.js'
+import { PENDING_CONTACT_SENTENCE } from '../support/applicant-contact-copy.js'
 
 const TYPE_ID = 'add-overseas-site'
 
@@ -20,9 +21,6 @@ const ukIsoDateOf = (instant) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(
     new Date(instant)
   )
-
-const PENDING_BANNER_SENTENCE = (outcome) =>
-  `Contact the applicant to tell them that their application has been ${outcome} and then confirm that you've contacted them.`
 
 /**
  * While a determination awaits applicant contact, only Reassign, Unassign and
@@ -237,7 +235,7 @@ describe('RA-495 add-ORS determination', () => {
         await getWorkItem(approval.id)
       ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('approved')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
+        `${PENDING_CONTACT_SENTENCE('approved')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${applicationReference}`
@@ -294,7 +292,7 @@ describe('RA-495 add-ORS determination', () => {
         await getWorkItem(refusal.id)
       ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
+        `${PENDING_CONTACT_SENTENCE('refused')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })
 

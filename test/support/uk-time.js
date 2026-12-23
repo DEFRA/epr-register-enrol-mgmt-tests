@@ -85,9 +85,10 @@ const SHORT_MONTHS = [
  * `d MMM yyyy`).
  *
  * RA-493 moved the case header's "Due date" and "Payment date" to this
- * format; RA-948 dropped the leading zero. Everywhere else (list cards, error messages) keeps the long
- * `formatUkDateGds` form, so only header assertions should use this. Computed
- * in Europe/London for the same reason as `formatUkDateGds`.
+ * format; RA-948 dropped the leading zero. Everywhere else (list cards,
+ * error messages) keeps the long `formatUkDateGds` form, so only header
+ * assertions should use this. Computed in Europe/London for the same reason
+ * as `formatUkDateGds`.
  *
  * @param {Date} date
  * @returns {string}

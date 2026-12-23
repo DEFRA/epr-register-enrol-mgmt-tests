@@ -34,6 +34,7 @@ import {
 import { statusPushes } from '../support/status-push-audit.js'
 import { formatUkDateGds } from '../support/uk-time.js'
 import { assertSubmissionReference } from '../support/work-item-api.js'
+import { PENDING_CONTACT_SENTENCE } from '../support/applicant-contact-copy.js'
 
 const NO_VALUE = '-'
 const PAYMENT_NOT_RECEIVED = 'Not received'
@@ -53,9 +54,6 @@ const SUBMISSION_REFERENCE = /^SUB-\d{4}-\d{4,}$/
 /** Pence as the case header and duly making page show them: £1,738.00. */
 const pounds = (pence) =>
   `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`
-
-const PENDING_BANNER_SENTENCE = (outcome) =>
-  `Contact the applicant to tell them that their application has been ${outcome} and then confirm that you've contacted them.`
 
 /**
  * RA-499 and RA-838. A tonnage band upgrade (`upgrade-tonnage-band`) in Case
@@ -372,7 +370,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         'Application approved'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        PENDING_BANNER_SENTENCE('approved')
+        PENDING_CONTACT_SENTENCE('approved')
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.workItem.applicationReference}`
@@ -433,7 +431,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         'Application refused'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        PENDING_BANNER_SENTENCE('refused')
+        PENDING_CONTACT_SENTENCE('refused')
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${refusal.workItem.applicationReference}`

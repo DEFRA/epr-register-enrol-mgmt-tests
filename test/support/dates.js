@@ -1,6 +1,6 @@
 /**
  * Date helpers shared by the valid from (RA-800) and valid to (RA-812) specs.
- * A date is `{ day, month, year }`, numbers.
+ * A date is `{ day, month, year }`, numbers or numeric strings.
  */
 
 const MONTHS = [

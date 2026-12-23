@@ -3,6 +3,7 @@ import login from '../page-objects/login.page.js'
 import workItems from '../page-objects/work-items.page.js'
 import detail, { squash } from '../page-objects/work-item-detail.page.js'
 import changeValidFrom from '../page-objects/change-valid-from.page.js'
+import confirmContact from '../page-objects/confirm-contact.page.js'
 import {
   confirmApplicantContact,
   dulyMake,
@@ -12,6 +13,7 @@ import { submitAddOverseasSiteRequest } from '../support/in-year-change-api.js'
 import { getWorkItem } from '../support/decision-api.js'
 import { SUBMISSION_REFERENCE } from '../support/work-item-api.js'
 import { fullDate, isoDate } from '../support/dates.js'
+import { UPDATED_BANNER_SENTENCE } from '../support/applicant-contact-copy.js'
 import {
   ROTTERDAM,
   describeIfMonorepoMongo,
@@ -235,13 +237,12 @@ describe('RA-800 add-ORS change valid from date', () => {
 
     it('returns to the summary with the Updated banner and the Application and Submission references', async () => {
       await detail.assertFlashBanner()
-      const banner = await detail.flashBannerText()
-      expect(banner).toContain('Updated')
-      expect(banner).toContain(
-        `Valid from date updated to ${fullDate(corrected)}. Contact the applicant to tell them and then confirm that you've contacted them.`
+      expect(await detail.flashBannerText()).toContain('Updated')
+      expect(await detail.flashBannerSentence()).toBe(
+        UPDATED_BANNER_SENTENCE('Valid from date', fullDate(corrected))
       )
       expect(await detail.flashBannerLinkHref()).toContain(
-        `/work-items/${TYPE_ID}/${change.id}/confirm-contact`
+        confirmContact.path(change.id, TYPE_ID)
       )
       const { applicationReference, submissionReference } = (
         await getWorkItem(change.id)
@@ -279,9 +280,12 @@ describe('RA-800 add-ORS change valid from date', () => {
       await workItems.openWorkItem(change.id)
       await detail.gotoAudit()
 
-      const determination = await auditEntryText('determination-made')
-      expect(determination).toContain('Valid from date')
-      expect(determination).toContain(fullDate(original))
+      await detail.expandAllAuditEntryDetails()
+      await detail.assertAuditDetailRowValue(
+        'determination-made',
+        'Valid from date',
+        fullDate(original)
+      )
 
       const correction = await auditEntryText('valid-from-changed')
       expect(correction).toContain(

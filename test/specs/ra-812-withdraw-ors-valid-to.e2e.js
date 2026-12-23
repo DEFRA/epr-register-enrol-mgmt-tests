@@ -18,6 +18,10 @@ import {
   submitOrsWithdrawalRequest
 } from '../support/withdraw-overseas-site-api.js'
 import { describeIfMonorepoMongo } from '../support/operator-journey-store.js'
+import {
+  PENDING_CONTACT_SENTENCE,
+  UPDATED_BANNER_SENTENCE
+} from '../support/applicant-contact-copy.js'
 import { assertSubmissionReference } from '../support/work-item-api.js'
 import {
   GDANSK,
@@ -207,10 +211,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
         'Application approved'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
+        PENDING_CONTACT_SENTENCE('approved')
       )
       expect(await detail.pendingContactBannerLinkHref()).toContain(
-        `/work-items/${TYPE_ID}/${approval.id}/confirm-contact`
+        confirmContact.path(approval.id, TYPE_ID)
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
@@ -286,11 +290,11 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await changeValidFrom.submit()
       await changeValidFrom.waitForDetailUrl(approval.id)
       await detail.assertFlashBanner()
-      expect(await detail.flashBannerText()).toContain(
-        `Valid to date updated to ${fullDate(corrected)}. Contact the applicant to tell them and then confirm that you've contacted them.`
+      expect(await detail.flashBannerSentence()).toBe(
+        UPDATED_BANNER_SENTENCE('Valid to date', fullDate(corrected))
       )
       expect(await detail.flashBannerLinkHref()).toContain(
-        `/work-items/${TYPE_ID}/${approval.id}/confirm-contact`
+        confirmContact.path(approval.id, TYPE_ID)
       )
       expect(await detail.flashBannerApplicationReferenceText()).toBe(
         `Application reference: ${approval.applicationReference}`
@@ -316,8 +320,11 @@ describe('RA-812 ORS withdrawal valid to date', () => {
       await detail.gotoAudit()
 
       const determination = await auditEntryText('determination-made')
-      expect(determination).toContain('Valid to date')
-      expect(determination).toContain(fullDate(original))
+      await detail.assertAuditDetailRowValue(
+        'determination-made',
+        'Valid to date',
+        fullDate(original)
+      )
       expect(determination).toContain(`${caseworker} — `)
       expect(determination).toMatch(AUDIT_WHEN)
 
@@ -360,10 +367,10 @@ describe('RA-812 ORS withdrawal valid to date', () => {
         'Application refused'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        "Contact the applicant to tell them that their application has been refused and then confirm that you've contacted them."
+        PENDING_CONTACT_SENTENCE('refused')
       )
       expect(await detail.pendingContactBannerLinkHref()).toContain(
-        `/work-items/${TYPE_ID}/${refusal.id}/confirm-contact`
+        confirmContact.path(refusal.id, TYPE_ID)
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${refusal.applicationReference}`

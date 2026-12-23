@@ -251,12 +251,12 @@ describe('RA-576 change payment date', () => {
       expect(await detail.appliedTransitions()).not.toContain(
         'Duly made → Duly made'
       )
-      await detail.assertAuditDetailRow(
+      await detail.assertAuditDetailRowValue(
         'payment-date-changed',
         'Previous payment date',
         pageDate(FIRST_CHANGE_OFFSET)
       )
-      await detail.assertAuditDetailRow(
+      await detail.assertAuditDetailRowValue(
         'payment-date-changed',
         'New payment date',
         pageDate(SECOND_CHANGE_OFFSET)

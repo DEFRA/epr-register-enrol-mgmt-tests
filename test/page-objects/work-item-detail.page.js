@@ -1348,6 +1348,20 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
+   * RA-948. The flash banner's sentence alone, whitespace-collapsed: without
+   * its title or the reference lines under it. management-fe gives the line
+   * no testid, so this reads the banner's `.govuk-notification-banner__heading`
+   * paragraph: the one that holds `work-item-flash-banner-link`.
+   */
+  async flashBannerSentence() {
+    return squash(
+      await this.flashBanner()
+        .$('.govuk-notification-banner__heading')
+        .getText()
+    )
+  }
+
+  /**
    * epr-p86e. Assert the ERROR variant of the post-redirect flash banner.
    *
    * When the atomic decision, gated by the Registration & Accreditation service, fails (management-be returns 500 with
@@ -1685,6 +1699,24 @@ class WorkItemDetailPage extends Page {
   async assertAuditDetailRow(action, key, valueSubstring) {
     await expect(
       $(this.auditDetailRowValueXPath(action, key, valueSubstring))
+    ).toBeDisplayed()
+  }
+
+  /**
+   * Like `assertAuditDetailRow`, but the row's value must be exactly
+   * `value` (whitespace-normalised). For dates, where a substring would let
+   * "5 July 2026" pass against "15 July 2026". Callers must
+   * `expandAllAuditEntryDetails()` first.
+   */
+  async assertAuditDetailRowValue(action, key, value) {
+    const entry = toXPathString(action)
+    const dt = toXPathString(key)
+    const dd = toXPathString(value)
+    await expect(
+      $(
+        `//*[@data-testid="work-item-audit-log"]//li[@data-action=${entry}]` +
+          `//dt[normalize-space(.)=${dt}]/following-sibling::dd[normalize-space(.)=${dd}]`
+      )
     ).toBeDisplayed()
   }
 
