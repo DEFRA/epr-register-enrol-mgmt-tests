@@ -314,10 +314,19 @@ describe('RA-755 Work items by accreditation, registration and organisation', ()
           expect(Object.keys(payload).sort()).toEqual(
             [...ADMIN_UI_PAYLOAD_FIELDS].sort()
           )
-          if ('site' in item.payload) {
-            expect(site).toStrictEqual({ selected: expect.any(Boolean) })
-          }
         }
+        const byId = Object.fromEntries(
+          body.items.map((item) => [item.id, item.payload])
+        )
+        // The add-ORS request sends selected false; the update sends true;
+        // the withdrawal sends none, so management-be saves its type's
+        // default, true. The re-accreditation has no site.
+        expect(byId[matching.addOrs].site).toStrictEqual({ selected: false })
+        expect(byId[matching.orsUpdate].site).toStrictEqual({ selected: true })
+        expect(byId[matching.orsWithdrawal].site).toStrictEqual({
+          selected: true
+        })
+        expect(byId[matching.reAccreditation]).not.toHaveProperty('site')
       })
     }
   })
