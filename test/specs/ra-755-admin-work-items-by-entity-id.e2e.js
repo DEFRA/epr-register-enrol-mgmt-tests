@@ -294,6 +294,8 @@ describe('RA-755 Work items by accreditation, registration and organisation', ()
       'assignedToName',
       'payload'
     ]
+    // RA-947: an ORS in-year change item may also carry site.selected, and
+    // nothing else from the site.
     const ADMIN_UI_PAYLOAD_FIELDS = [
       'applicationReference',
       'operatorOrganisationId',
@@ -308,10 +310,23 @@ describe('RA-755 Work items by accreditation, registration and organisation', ()
           expect(ADMIN_UI_ITEM_FIELDS).toEqual(
             expect.arrayContaining(Object.keys(item))
           )
-          expect(Object.keys(item.payload).sort()).toEqual(
+          const { site, ...payload } = item.payload
+          expect(Object.keys(payload).sort()).toEqual(
             [...ADMIN_UI_PAYLOAD_FIELDS].sort()
           )
         }
+        const byId = Object.fromEntries(
+          body.items.map((item) => [item.id, item.payload])
+        )
+        // The add-ORS request sends selected false; the update sends true;
+        // the withdrawal sends none, so management-be saves its type's
+        // default, true. The re-accreditation has no site.
+        expect(byId[matching.addOrs].site).toStrictEqual({ selected: false })
+        expect(byId[matching.orsUpdate].site).toStrictEqual({ selected: true })
+        expect(byId[matching.orsWithdrawal].site).toStrictEqual({
+          selected: true
+        })
+        expect(byId[matching.reAccreditation]).not.toHaveProperty('site')
       })
     }
   })
