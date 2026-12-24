@@ -8,7 +8,7 @@ import {
   recordCardPayment,
   submitAddOverseasSiteRequest
 } from '../support/in-year-change-api.js'
-import { formatUkHeaderDate } from '../support/uk-time.js'
+import { formatUkDateGds, formatUkHeaderDate } from '../support/uk-time.js'
 
 const TYPE_ID = 'add-overseas-site'
 
@@ -97,8 +97,9 @@ describe('RA-600 card-paid duly making', () => {
     expect((await dulyMaking.paymentReferenceText()).trim()).toBe(
       submission.payload.paymentReference
     )
+    // RA-948: the card's date is GDS long form, unlike the header's.
     await expect(dulyMaking.cardPaymentDate()).toHaveText(
-      formatUkHeaderDate(paidAt)
+      formatUkDateGds(paidAt)
     )
     await expect(dulyMaking.documentsSubmittedCheckbox()).toBeExisting()
     await expect(dulyMaking.paymentDateGroup()).not.toBeExisting()

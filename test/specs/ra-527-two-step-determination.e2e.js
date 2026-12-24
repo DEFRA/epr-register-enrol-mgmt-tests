@@ -14,6 +14,7 @@ import {
   waitForOperatorApplicationStatus
 } from '../support/operator-backend-api.js'
 import { getWorkItem, postDecision } from '../support/decision-api.js'
+import { PENDING_CONTACT_SENTENCE } from '../support/applicant-contact-copy.js'
 
 /**
  * RA-527 — the two-step determination, each step on its own, for both
@@ -43,9 +44,6 @@ import { getWorkItem, postDecision } from '../support/decision-api.js'
  * while this item is still pending (task 008) is in
  * ra-527-confirm-contact-retry.e2e.js.
  */
-
-const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The application was ${outcome}. You now need to contact the applicant about the decision.`
 
 const ACCREDITATION_ID_SHAPE = /^A\d{2}[ESNW][RX]\d{6}\d{4}PL$/
 
@@ -133,7 +131,7 @@ describe('RA-527: two-step determination', () => {
         await getWorkItem(approval.id)
       ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('approved')} Accreditation ID: ${stepOneAccreditationId} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
+        `${PENDING_CONTACT_SENTENCE('approved')} Accreditation ID: ${stepOneAccreditationId} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
     })
 
@@ -193,7 +191,7 @@ describe('RA-527: two-step determination', () => {
         await getWorkItem(refusal.id)
       ).payload
       expect(await detail.pendingContactBannerText()).toBe(
-        `${PENDING_BANNER_SENTENCE('refused')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
+        `${PENDING_CONTACT_SENTENCE('refused')} Application reference: ${applicationReference} Submission reference: ${submissionReference}`
       )
       expect(await detail.hasPendingContactAccreditationId()).toBe(false)
     })

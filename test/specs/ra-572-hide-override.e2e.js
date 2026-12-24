@@ -227,7 +227,7 @@ describe('RA-572 Override retired, Change is the single deadline route', () => {
       // go stale, and the form rejects anything not after the current due
       // date.
       await expect(detail.caseHeaderField('dueOn')).toHaveText(
-        expect.stringContaining(formatUkHeaderDate(farFutureDeadlineDate()))
+        formatUkHeaderDate(farFutureDeadlineDate())
       )
 
       // RA-527's follow-up: the first deadline change on a started case IS a

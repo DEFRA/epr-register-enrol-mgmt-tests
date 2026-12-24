@@ -5,10 +5,10 @@ export const ACCREDITATION_SUMMARY_INTRO =
 /**
  * RA-932. What the Accreditation summary tab, and the Accreditation block of
  * the Related change applications tab, show for a registration-only case: a
- * new registered ORS or an update of a registered ORS.
+ * new registered ORS or an update of a registered ORS. Worded by RA-948.
  */
 export const ACCREDITATION_SUMMARY_REGISTRATION_ONLY =
-  'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+  'This application is for a registration only. There is no accreditation summary to display.'
 
 /**
  * management-be's stub accreditation for an `e2e-` test organisation

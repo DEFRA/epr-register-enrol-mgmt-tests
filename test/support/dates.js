@@ -1,9 +1,22 @@
 /**
  * Date helpers shared by the valid from (RA-800) and valid to (RA-812) specs.
- * A date is `{ day, month, year }`, numbers.
+ * A date is `{ day, month, year }`, numbers or numeric strings.
  */
 
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+]
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -11,13 +24,13 @@ const pad = (n) => String(n).padStart(2, '0')
 export const isoDate = ({ day, month, year }) =>
   `${year}-${pad(month)}-${pad(day)}`
 
-/** As the Change page and audit log write it: `15/06/2026`. */
-export const slashDate = ({ day, month, year }) =>
-  `${pad(day)}/${pad(month)}/${year}`
-
-/** As the Application summary writes it: `15 Jun 2026`. */
-export const summaryDate = ({ day, month, year }) =>
-  `${pad(day)} ${MONTHS[month - 1]} ${year}`
+/**
+ * GDS `d MMMM yyyy`, no leading zero: `5 June 2026`. RA-948: how the
+ * Application summary, Application approval section, Change page "current"
+ * line, Updated banner and audit log all write a valid from / to date.
+ */
+export const fullDate = ({ day, month, year }) =>
+  `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`
 
 /** The Europe/London calendar date of an instant, as `YYYY-MM-DD`. */
 export const ukIsoDateOf = (instant) =>

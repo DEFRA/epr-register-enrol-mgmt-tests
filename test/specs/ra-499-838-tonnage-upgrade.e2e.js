@@ -7,7 +7,7 @@ import decision from '../page-objects/decision.page.js'
 import confirmContact from '../page-objects/confirm-contact.page.js'
 import { expectStatus } from '../support/backend-api.js'
 import { getWorkItem } from '../support/decision-api.js'
-import { ukIsoDateOf } from '../support/dates.js'
+import { fullDate, ukIsoDateOf } from '../support/dates.js'
 import {
   TONNAGE_BAND_LABELS,
   TONNAGE_UPGRADE_TYPE_ID as TYPE_ID,
@@ -34,6 +34,7 @@ import {
 import { statusPushes } from '../support/status-push-audit.js'
 import { formatUkDateGds } from '../support/uk-time.js'
 import { assertSubmissionReference } from '../support/work-item-api.js'
+import { PENDING_CONTACT_SENTENCE } from '../support/applicant-contact-copy.js'
 
 const NO_VALUE = '-'
 const PAYMENT_NOT_RECEIVED = 'Not received'
@@ -53,9 +54,6 @@ const SUBMISSION_REFERENCE = /^SUB-\d{4}-\d{4,}$/
 /** Pence as the case header and duly making page show them: £1,738.00. */
 const pounds = (pence) =>
   `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`
-
-const PENDING_BANNER_SENTENCE = (outcome) =>
-  `The application was ${outcome}. You now need to contact the applicant about the decision.`
 
 /**
  * RA-499 and RA-838. A tonnage band upgrade (`upgrade-tonnage-band`) in Case
@@ -372,7 +370,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         'Application approved'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        PENDING_BANNER_SENTENCE('approved')
+        PENDING_CONTACT_SENTENCE('approved')
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${approval.workItem.applicationReference}`
@@ -433,7 +431,7 @@ describe('RA-499 / RA-838 a tonnage band upgrade in Case Management', () => {
         'Application refused'
       )
       expect(await detail.pendingContactBannerSentence()).toBe(
-        PENDING_BANNER_SENTENCE('refused')
+        PENDING_CONTACT_SENTENCE('refused')
       )
       expect(await detail.pendingContactApplicationReferenceText()).toBe(
         `Application reference: ${refusal.workItem.applicationReference}`
@@ -555,7 +553,7 @@ describeIfMonorepoMongo(
         expect(banner).toContain('Applicant contacted')
         expect(banner).not.toContain('Request granted')
         expect(banner).toContain(
-          'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
+          'The applicant has been contacted. The tonnage band has been updated on their accreditation.'
         )
         expect(await detail.hasPendingContactBanner()).toBe(false)
         expect(await detail.hasConfirmApplicantContactCta()).toBe(false)
@@ -587,11 +585,11 @@ describeIfMonorepoMongo(
           'Recipient type',
           'Operator'
         )
-        const [isoYear, isoMonth, isoDay] = ukIsoDateOf(new Date()).split('-')
+        const [year, month, day] = ukIsoDateOf(new Date()).split('-')
         await detail.assertAuditDetailRow(
           'applicant-contacted',
           'Approval date',
-          `${isoDay}/${isoMonth}/${isoYear}`
+          fullDate({ day, month, year })
         )
       })
 
@@ -634,7 +632,7 @@ describeIfMonorepoMongo(
         expect(await detail.hasApprovalSummary()).toBe(false)
         expect(await detail.flashBannerText()).toContain('Applicant contacted')
         expect(await detail.flashBannerText()).toContain(
-          'The applicant has been contacted and the tonnage band stays as it was.'
+          'The applicant has been contacted. The tonnage band has not been updated on their accreditation.'
         )
       })
 

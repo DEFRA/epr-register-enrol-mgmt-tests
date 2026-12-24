@@ -11,9 +11,10 @@ import { submitOrsUpdateRequest } from '../support/update-overseas-site-api.js'
 
 /**
  * RA-932. An update of a registered ORS (`selected` false) is for a
- * registration, which has no accreditation. Its Accreditation summary tab,
- * and the Accreditation block of its Related change applications tab, say so
- * with the text a new registered ORS shows, in place of "not available at the
+ * registration only. Its Accreditation summary tab, and the Accreditation
+ * block of its Related change applications tab, show the text a new
+ * registered ORS shows, "This application is for a registration only. There
+ * is no accreditation summary to display.", in place of "not available at the
  * moment" or an accreditation the registered site is not on. The related
  * change applications list is unchanged.
  *

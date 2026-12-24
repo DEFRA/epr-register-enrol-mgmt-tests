@@ -582,10 +582,20 @@ class WorkItemDetailPage extends Page {
    */
   async pendingContactBannerSentence() {
     return squash(
-      await this.pendingContactBanner()
-        .$('.govuk-notification-banner__heading')
-        .getText()
+      await $(
+        '[data-testid="standard-lifecycle-pending-contact-sentence"]'
+      ).getText()
     )
+  }
+
+  /**
+   * RA-948. The "confirm that you've contacted them" link that ends the
+   * banner's sentence, to the Confirm applicant contact page.
+   */
+  async pendingContactBannerLinkHref() {
+    return $(
+      '[data-testid="standard-lifecycle-pending-contact-link"]'
+    ).getAttribute('href')
   }
 
   /** False for a refusal, whose banner carries no accreditation number. */
@@ -636,6 +646,14 @@ class WorkItemDetailPage extends Page {
         '[data-testid="work-item-flash-banner-submission-reference"]'
       ).getText()
     )
+  }
+
+  /**
+   * RA-948. The "confirm that you've contacted them" link that ends the
+   * Updated flash banner's sentence, to the Confirm applicant contact page.
+   */
+  async flashBannerLinkHref() {
+    return $('[data-testid="work-item-flash-banner-link"]').getAttribute('href')
   }
 
   /**
@@ -1330,6 +1348,19 @@ class WorkItemDetailPage extends Page {
   }
 
   /**
+   * RA-948. The flash banner's sentence alone, whitespace-collapsed: without
+   * its title or the reference lines under it. management-fe renders the
+   * `work-item-flash-banner-sentence` line only for a banner that carries a
+   * link or an application reference (the Updated banner); a plain one, such
+   * as Applicant contacted, has no sentence testid, so read `flashBannerText`.
+   */
+  async flashBannerSentence() {
+    return squash(
+      await $('[data-testid="work-item-flash-banner-sentence"]').getText()
+    )
+  }
+
+  /**
    * epr-p86e. Assert the ERROR variant of the post-redirect flash banner.
    *
    * When the atomic decision, gated by the Registration & Accreditation service, fails (management-be returns 500 with
@@ -1667,6 +1698,24 @@ class WorkItemDetailPage extends Page {
   async assertAuditDetailRow(action, key, valueSubstring) {
     await expect(
       $(this.auditDetailRowValueXPath(action, key, valueSubstring))
+    ).toBeDisplayed()
+  }
+
+  /**
+   * Like `assertAuditDetailRow`, but the row's value must be exactly
+   * `value` (whitespace-normalised). For dates, where a substring would let
+   * "5 July 2026" pass against "15 July 2026". Callers must
+   * `expandAllAuditEntryDetails()` first.
+   */
+  async assertAuditDetailRowValue(action, key, value) {
+    const entry = toXPathString(action)
+    const dt = toXPathString(key)
+    const dd = toXPathString(value)
+    await expect(
+      $(
+        `//*[@data-testid="work-item-audit-log"]//li[@data-action=${entry}]` +
+          `//dt[normalize-space(.)=${dt}]/following-sibling::dd[normalize-space(.)=${dd}]`
+      )
     ).toBeDisplayed()
   }
 
@@ -2190,7 +2239,9 @@ class WorkItemDetailPage extends Page {
 
     const acceptable = [dayBefore, date, dayAfter].map(formatUkHeaderDate)
     const rendered = (await this.caseHeaderFieldText('dueOn')).trim()
-    const matches = acceptable.some((candidate) => rendered.includes(candidate))
+    // Exact match: since RA-948 dropped the leading zero, "1 Dec 2026" is a
+    // substring of "11 Dec 2026", so a contains check could pass wrongly.
+    const matches = acceptable.includes(rendered)
     return { acceptable, rendered, matches }
   }
 
@@ -2707,6 +2758,22 @@ class WorkItemDetailPage extends Page {
    */
   assignmentCurrent() {
     return $('[data-testid="assignment-current"]')
+  }
+
+  /**
+   * RA-948. The plain line leading the assignment panel while nobody holds
+   * the case: "Start or assign the application".
+   */
+  assignPanelHint() {
+    return $('[data-testid="assign-panel-hint"]')
+  }
+
+  /**
+   * RA-948. The plain line leading the actions panel, by state: "Duly make
+   * or query", "Make determination or query" or "Further action needed".
+   */
+  actionsPanelHint() {
+    return $('[data-testid="actions-panel-hint"]')
   }
 
   /**

@@ -37,7 +37,7 @@ export function formatUkDateTimeGds(date) {
  * Format a Date as a GDS date in UK local time, e.g. "24 August 2026".
  *
  * Used for list cards and messages. The case header renders RA-493's shorter
- * "01 Nov 2026" form instead, so header assertions use `formatUkHeaderDate`.
+ * "1 Nov 2026" form instead, so header assertions use `formatUkHeaderDate`.
  * A date, not a timestamp, but it still has to be computed in Europe/London
  * rather than the runner's TZ: an SLA deadline that lands just after midnight
  * BST is the *previous* day in UTC, so formatting in UTC would assert the
@@ -81,12 +81,14 @@ const SHORT_MONTHS = [
 
 /**
  * Format a Date as the case header renders its dates, in UK local time:
- * two-digit day, short month, e.g. "01 Nov 2026" (date-fns `dd MMM yyyy`).
+ * day with no leading zero, short month, e.g. "1 Nov 2026" (date-fns
+ * `d MMM yyyy`).
  *
  * RA-493 moved the case header's "Due date" and "Payment date" to this
- * format. Everywhere else (list cards, error messages) keeps the long
- * `formatUkDateGds` form, so only header assertions should use this. Computed
- * in Europe/London for the same reason as `formatUkDateGds`.
+ * format; RA-948 dropped the leading zero. Everywhere else (list cards,
+ * error messages) keeps the long `formatUkDateGds` form, so only header
+ * assertions should use this. Computed in Europe/London for the same reason
+ * as `formatUkDateGds`.
  *
  * @param {Date} date
  * @returns {string}
@@ -94,12 +96,13 @@ const SHORT_MONTHS = [
 export function formatUkHeaderDate(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London',
-    day: '2-digit',
+    day: 'numeric',
     month: 'numeric',
     year: 'numeric'
   }).formatToParts(date)
   const get = (type) => parts.find((p) => p.type === type)?.value ?? ''
-  return `${get('day')} ${SHORT_MONTHS[Number(get('month')) - 1]} ${get('year')}`
+  // Number(): en-GB pads a numeric day to two digits beside a numeric month.
+  return `${Number(get('day'))} ${SHORT_MONTHS[Number(get('month')) - 1]} ${get('year')}`
 }
 
 /**

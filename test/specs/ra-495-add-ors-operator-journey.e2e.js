@@ -13,6 +13,10 @@ import {
   isCaseManagementPushEnabled
 } from '../support/backend-api.js'
 import { getWorkItem } from '../support/decision-api.js'
+import {
+  CONTACTED_BANNER_SENTENCE,
+  CONTACTED_BANNER_TITLE
+} from '../support/applicant-contact-copy.js'
 import { pushChangeRequestConfirmContactStatusAsCaseManagement } from '../support/operator-backend-api.js'
 import {
   ROTTERDAM,
@@ -173,7 +177,10 @@ describeIfMonorepoMongo(
         await confirmApplicantContact(refusal.id)
         await detail.assertState('Refused')
         await detail.assertFlashBanner()
-        expect(await detail.flashBannerText()).toContain('Applicant contacted')
+        const banner = await detail.flashBannerText()
+        expect(banner).toContain(CONTACTED_BANNER_TITLE)
+        // RA-948 AC8.
+        expect(banner).toContain(CONTACTED_BANNER_SENTENCE[TYPE_ID].refused)
         await assertClosed('Refused')
       })
 

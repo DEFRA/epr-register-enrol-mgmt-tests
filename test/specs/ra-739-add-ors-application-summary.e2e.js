@@ -116,10 +116,10 @@ describe('RA-739 / RA-495 add-ORS Application summary', () => {
       `/work-items/${workItemId}/files/${file.fileId}/download`
     )
     expect(await textOf('app-detail-document-valid-from', entry)).toBe(
-      'Valid from: 01 Jan 2026'
+      'Valid from: 1 January 2026'
     )
     expect(await textOf('app-detail-document-valid-to', entry)).toBe(
-      'Valid to: 31 Dec 2027'
+      'Valid to: 31 December 2027'
     )
   })
 
