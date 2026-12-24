@@ -19,6 +19,8 @@ import {
 } from '../support/withdraw-overseas-site-api.js'
 import { describeIfMonorepoMongo } from '../support/operator-journey-store.js'
 import {
+  CONTACTED_BANNER_SENTENCE,
+  CONTACTED_BANNER_TITLE,
   PENDING_CONTACT_SENTENCE,
   UPDATED_BANNER_SENTENCE
 } from '../support/applicant-contact-copy.js'
@@ -483,9 +485,14 @@ describeIfMonorepoMongo(
       expect((await detail.validToRow()).value).toBe(fullDate(corrected))
     })
 
-    it('confirming applicant contact grants it, with the Application approval section', async () => {
+    it('confirming applicant contact grants it, with the "Applicant contacted" banner and the Application approval section', async () => {
       await confirmApplicantContact(withdrawal.id)
       await detail.assertState('Granted')
+      await detail.assertFlashBanner()
+      const banner = await detail.flashBannerText()
+      expect(banner).toContain(CONTACTED_BANNER_TITLE)
+      // RA-948 AC8.
+      expect(banner).toContain(CONTACTED_BANNER_SENTENCE[TYPE_ID].approved)
       expect(await changeValidFrom.hasLink()).toBe(false)
       expect(await detail.hasApprovalSummary()).toBe(true)
       const summary = await detail.approvalSummary()

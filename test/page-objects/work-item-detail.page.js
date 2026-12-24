@@ -582,9 +582,9 @@ class WorkItemDetailPage extends Page {
    */
   async pendingContactBannerSentence() {
     return squash(
-      await this.pendingContactBanner()
-        .$('.govuk-notification-banner__heading')
-        .getText()
+      await $(
+        '[data-testid="standard-lifecycle-pending-contact-sentence"]'
+      ).getText()
     )
   }
 
@@ -1349,15 +1349,14 @@ class WorkItemDetailPage extends Page {
 
   /**
    * RA-948. The flash banner's sentence alone, whitespace-collapsed: without
-   * its title or the reference lines under it. management-fe gives the line
-   * no testid, so this reads the banner's `.govuk-notification-banner__heading`
-   * paragraph: the one that holds `work-item-flash-banner-link`.
+   * its title or the reference lines under it. management-fe renders the
+   * `work-item-flash-banner-sentence` line only for a banner that carries a
+   * link or an application reference (the Updated banner); a plain one, such
+   * as Applicant contacted, has no sentence testid, so read `flashBannerText`.
    */
   async flashBannerSentence() {
     return squash(
-      await this.flashBanner()
-        .$('.govuk-notification-banner__heading')
-        .getText()
+      await $('[data-testid="work-item-flash-banner-sentence"]').getText()
     )
   }
 
