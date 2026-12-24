@@ -41,11 +41,24 @@ async function emulateViewport(width, height) {
   emulating = true
 }
 
-async function clearEmulatedViewport() {
+async function clearEmulatedViewport(session = browser) {
   if (emulating) {
-    await browser.sendCommand('Emulation.clearDeviceMetricsOverride', {})
+    await session.sendCommand('Emulation.clearDeviceMetricsOverride', {})
     emulating = false
   }
+}
+
+/**
+ * RA-941. Puts the window back to `width` x `height` with no emulated
+ * viewport, whatever the specs before did with setViewport or
+ * setWindowSize. A grouped worker (test/support/fresh-browser.js) calls it
+ * between spec files with the size its session started at.
+ *
+ * @param {WebdriverIO.Browser} session
+ */
+export async function restoreWindow(session, { width, height }) {
+  await clearEmulatedViewport(session)
+  await session.setWindowSize(width, height)
 }
 
 class Page {

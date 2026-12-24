@@ -1,5 +1,14 @@
 import allure from 'allure-commandline'
 import { seedCookieConsentOnNavigation } from './test/support/cookie-consent.js'
+import {
+  freshBrowser,
+  noteStartingWindow
+} from './test/support/fresh-browser.js'
+import {
+  e2eSessions,
+  onSpecFileChange,
+  specGroups
+} from './test/support/wdio-specs.js'
 
 const oneMinute = 60 * 1000
 
@@ -35,6 +44,27 @@ process.env.ADMIN_UI_SHARED_SECRET ??= 'E2eComposeAdminUiToManagementBe'
 process.env.REEX_COMPOSE_STUB_ENABLED ??= 'true'
 // The compose stack runs the Entra ID stub, as CDP test does (RA-537).
 process.env.ENTRA_STUB_LOGIN ??= 'true'
+// The stub's origin as the browser (in the compose network) reaches it, for
+// test/support/fresh-browser.js to clear its SSO session.
+process.env.ENTRA_STUB_ORIGIN ??= 'http://epr-register-enrol-entra-stub:3010'
+
+const baseUrl =
+  process.env.BASE_URL || `http://epr-register-enrol-management-fe:3000`
+
+// RA-941: E2E_SESSIONS, which also sets selenium's sessions (compose.yml).
+const sessions = e2eSessions()
+
+// RA-941: between two spec files of a group, give the next file the browser
+// a worker of its own would (test/support/fresh-browser.js). One per worker
+// process: each loads this file.
+const freshBrowserForEachSpecFile = onSpecFileChange(() =>
+  freshBrowser(browser, [
+    ...(process.env.ENTRA_STUB_LOGIN === 'true'
+      ? [process.env.ENTRA_STUB_ORIGIN]
+      : []),
+    baseUrl
+  ])
+)
 
 export const config = {
   //
@@ -48,8 +78,7 @@ export const config = {
   // with `/`, the base url gets prepended, not including the path portion of your baseUrl.
   // If your `url` parameter starts without a scheme or `/` (like `some/path`), the base url
   // gets prepended directly.
-  baseUrl:
-    process.env.BASE_URL || `http://epr-register-enrol-management-fe:3000`,
+  baseUrl,
 
   // Connection to remote chromedriver
   hostname: process.env.CHROMEDRIVER_URL || '127.0.0.1',
@@ -61,14 +90,20 @@ export const config = {
   // for anyone who used it. wdio.conf.js already does it this way.
   port: Number.parseInt(process.env.CHROMEDRIVER_PORT, 10) || 4444,
 
-  // Tests to run
-  specs: ['./test/specs/**/*.js'],
+  // Tests to run: every spec file, in groups that each run in one worker and
+  // browser session, one file after another (test/support/wdio-specs.js). A
+  // new spec file joins a group by itself. `--spec` on the command line
+  // still runs just the files it names.
+  specs: specGroups({
+    rootDir: import.meta.dirname,
+    pattern: 'test/specs/**/*.js',
+    sessions
+  }),
   // Tests to exclude
   exclude: [],
-  // Runs specs in parallel against the selenium-chrome container, which is
-  // configured (via SE_NODE_MAX_SESSIONS/SE_NODE_MAX_INSTANCES in
-  // compose.yml) to accept the same number of concurrent sessions.
-  maxInstances: 3,
+  // Runs groups in parallel against the selenium-chrome container, which
+  // compose.yml gives the same number of sessions (E2E_SESSIONS, default 4).
+  maxInstances: sessions,
 
   capabilities: [
     {
@@ -184,8 +219,9 @@ export const config = {
    * @param {object}         browser      instance of created browser/device session
    */
   // Answer the cookie banner up front so it doesn't sit over every journey.
-  before: function () {
+  before: async function () {
     seedCookieConsentOnNavigation(browser)
+    await noteStartingWindow(browser)
   },
   /**
    * Runs before a WebdriverIO command gets executed.
@@ -201,12 +237,18 @@ export const config = {
   /**
    * Function to be executed before a test (in Mocha/Jasmine) starts.
    */
-  // beforeTest: function (test, context) {},
+  beforeTest: function (test) {
+    return freshBrowserForEachSpecFile(test.file)
+  },
   /**
    * Hook that gets executed _before_ a hook within the suite starts (e.g. runs before calling
    * beforeEach in Mocha)
    */
-  // beforeHook: function (test, context) {},
+  // RA-941: the first hook or test of each spec file after the first in a
+  // group starts with a fresh browser (see freshBrowserForEachSpecFile).
+  beforeHook: function (test) {
+    return freshBrowserForEachSpecFile(test.file)
+  },
   /**
    * Hook that gets executed _after_ a hook within the suite starts (e.g. runs after calling
    * afterEach in Mocha)
